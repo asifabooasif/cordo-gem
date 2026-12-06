@@ -1,6 +1,7 @@
 name: Build Android app
-# Builds the Gem ERP Android app (APK for phones, AAB for the Play Store) from the android/ folder.
-# Run it from GitHub → Actions → "Build Android app" → Run workflow. See android/README.md.
+# Builds the Gem ERP Android app and publishes it as a GitHub Release (APK for phones, AAB for the Play Store).
+# Runs by itself when anything in android/ changes, or from Actions → "Build Android app" → Run workflow.
+# Needs ONE secret: ANDROID_KEY_PASSWORD (see android/README.md). Without it you get a test build.
 on:
   workflow_dispatch:
     inputs:
@@ -10,10 +11,14 @@ on:
         default: ''
   push:
     branches: [main]
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'icons/**', 'tools/android-icons.py', '.github/workflows/android.yml']
 
 permissions:
-  contents: read
+  contents: write   # to publish the release and to keep the encrypted signing key in android/signing/
+
+concurrency:
+  group: android-build
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -26,72 +31,89 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      # The GitHub machine already has the Android SDK (ANDROID_HOME); Gradle downloads anything missing.
+      - name: Check the Android SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          test -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}" || { echo "::error::No Android SDK on this machine"; exit 1; }
+          yes | "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Make the app icons
+        run: |
+          pip install --quiet pillow
+          python tools/android-icons.py
 
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Work out the app address and package name
+      - name: Work out the address, package name and version
         id: site
         env:
           IN_URL: ${{ github.event.inputs.url }}
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.event.repository.name }}
+          RUN: ${{ github.run_number }}
         run: |
           URL="$IN_URL"
           if [ -z "$URL" ]; then URL="https://$(echo "$OWNER" | tr 'A-Z' 'a-z').github.io/$REPO/"; fi
           URL="${URL%/}/"
           HOST=$(echo "$URL" | sed -E 's#^https?://([^/]+).*#\1#')
-          PATHP=$(echo "$URL" | sed -E 's#^https?://[^/]+##')
-          [ -z "$PATHP" ] && PATHP=/
+          PATHP=$(echo "$URL" | sed -E 's#^https?://[^/]+##'); [ -z "$PATHP" ] && PATHP=/
           SLUG=$(echo "$OWNER" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')
-          echo "url=$URL" >> "$GITHUB_OUTPUT"
-          echo "host=$HOST" >> "$GITHUB_OUTPUT"
-          echo "path=$PATHP" >> "$GITHUB_OUTPUT"
-          echo "id=io.github.$SLUG.gemerp" >> "$GITHUB_OUTPUT"
-          echo "App address: $URL  ·  package: io.github.$SLUG.gemerp"
+          WEBV=$(python -c "import json;print(json.load(open('package.json'))['version'])" 2>/dev/null || echo 4.6.0)
+          VNAME="${WEBV%.*}.$RUN"
+          {
+            echo "url=$URL"; echo "host=$HOST"; echo "path=$PATHP"; echo "id=io.github.$SLUG.gemerp"
+            echo "vname=$VNAME"; echo "tag=android-v$VNAME"
+          } >> "$GITHUB_OUTPUT"
+          echo "App address: $URL · package io.github.$SLUG.gemerp · version $VNAME"
 
       - name: Signing key
         env:
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KS_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           mkdir -p out
-          KS="$RUNNER_TEMP/gem-erp.jks"
-          if [ -n "$KS_B64" ] && [ -n "$KS_PW" ]; then
+          KS="$RUNNER_TEMP/gem-erp.p12"; ENC=android/signing/gem-erp.p12.enc
+          if [ -z "$KS_PW" ]; then
+            # no password secret yet: a throw-away key, so you can try the app (a later build cannot update it)
+            TMP=$(openssl rand -hex 16); echo "::add-mask::$TMP"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias gemerp -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$TMP" -keypass "$TMP" -dname "CN=Gem ERP test" > /dev/null
+            echo "KEY_KIND=test" >> "$GITHUB_ENV"; echo "KS_PASS=$TMP" >> "$GITHUB_ENV"
+            echo "::warning::Test build: add the ANDROID_KEY_PASSWORD secret (android/README.md) for a permanent signing key."
+          elif [ -n "$KS_B64" ]; then
             echo "$KS_B64" | base64 -d > "$KS"
-            echo "KEY_KIND=yours" >> "$GITHUB_ENV"
-            echo "KS_PASS=$KS_PW" >> "$GITHUB_ENV"
-          elif [ -n "$KS_PW" ]; then
-            # first run: make the app's permanent signing key, protected by YOUR password secret
-            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias gemerp -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$KS_PW" -keypass "$KS_PW" -dname "CN=Gem ERP, O=zhufugems, C=LK"
-            mkdir -p key
-            cp "$KS" key/gem-erp.jks
-            base64 -w0 "$KS" > key/ANDROID_KEYSTORE_BASE64.txt
-            printf '%s\n' "Save BOTH files somewhere safe (not in the repository)." \
-              "Then GitHub -> Settings -> Secrets and variables -> Actions -> New repository secret:" \
-              "  Name: ANDROID_KEYSTORE_BASE64   Value: the whole text of ANDROID_KEYSTORE_BASE64.txt" \
-              "Every later build then uses this key, so phones can update the app." > key/READ-ME.txt
-            echo "KEY_KIND=new" >> "$GITHUB_ENV"
-            echo "KS_PASS=$KS_PW" >> "$GITHUB_ENV"
+            echo "KEY_KIND=yours" >> "$GITHUB_ENV"; echo "KS_PASS=$KS_PW" >> "$GITHUB_ENV"
+          elif [ -f "$ENC" ]; then
+            # the permanent key kept in the repository, encrypted with your password (AES-256) and itself password-protected
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$ENC" -out "$KS" -pass env:KS_PW \
+              || { echo "::error::Could not open android/signing/gem-erp.p12.enc. Is ANDROID_KEY_PASSWORD the same password as the first time?"; exit 1; }
+            echo "KEY_KIND=permanent" >> "$GITHUB_ENV"; echo "KS_PASS=$KS_PW" >> "$GITHUB_ENV"
           else
-            # no secrets yet: a throw-away key so you can still try the app (cannot be updated later)
-            TMP=$(openssl rand -hex 16)
+            # first run with the password: make the app's permanent key and keep it, encrypted, in the repository
             keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias gemerp -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$TMP" -keypass "$TMP" -dname "CN=Gem ERP test"
-            echo "KEY_KIND=test" >> "$GITHUB_ENV"
-            echo "::add-mask::$TMP"
-            echo "KS_PASS=$TMP" >> "$GITHUB_ENV"
+              -storepass "$KS_PW" -keypass "$KS_PW" -dname "CN=Gem ERP, O=zhufugems, C=LK" > /dev/null
+            mkdir -p android/signing
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$KS" -out "$ENC" -pass env:KS_PW
+            printf '%s\n' "gem-erp.p12.enc is the Android app's signing key, encrypted with the ANDROID_KEY_PASSWORD secret." \
+              "Do not delete it and do not change that secret: every app update must be signed with this key." > android/signing/README.txt
+            git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add android/signing && git commit -m "Keep the Android signing key (encrypted)" && git push
+            echo "KEY_KIND=permanent (new)" >> "$GITHUB_ENV"; echo "KS_PASS=$KS_PW" >> "$GITHUB_ENV"
           fi
-          echo "KS_FILE=$KS" >> "$GITHUB_ENV"
-          echo "KS_ALIAS=gemerp" >> "$GITHUB_ENV"
+          echo "KS_FILE=$KS" >> "$GITHUB_ENV"; echo "KS_ALIAS=gemerp" >> "$GITHUB_ENV"
 
       - name: Build the APK and the Play Store bundle
         working-directory: android
         env:
           VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: ${{ steps.site.outputs.vname }}
         run: |
           gradle --no-daemon assembleRelease bundleRelease \
             -PtwaHost='${{ steps.site.outputs.host }}' -PtwaPath='${{ steps.site.outputs.path }}' -PappId='${{ steps.site.outputs.id }}'
@@ -101,34 +123,48 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk out/gem-erp.apk
           cp android/app/build/outputs/bundle/release/app-release.aab out/gem-erp.aab
           SHA=$(keytool -list -v -keystore "$KS_FILE" -alias "$KS_ALIAS" -storepass "$KS_PASS" | grep -m1 'SHA256:' | sed 's/.*SHA256: *//')
-          cat > out/assetlinks.json <<EOF
-          [{
-            "relation": ["delegate_permission/common.handle_all_urls"],
-            "target": {
-              "namespace": "android_app",
-              "package_name": "${{ steps.site.outputs.id }}",
-              "sha256_cert_fingerprints": ["$SHA"]
-            }
-          }]
-          EOF
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+          printf '[{\n  "relation": ["delegate_permission/common.handle_all_urls"],\n  "target": {\n    "namespace": "android_app",\n    "package_name": "%s",\n    "sha256_cert_fingerprints": ["%s"]\n  }\n}]\n' \
+            '${{ steps.site.outputs.id }}' "$SHA" > out/assetlinks.json
           {
-            echo "Gem ERP Android app"
+            echo "Gem ERP Android app ${{ steps.site.outputs.vname }}"
             echo "App address : ${{ steps.site.outputs.url }}"
             echo "Package     : ${{ steps.site.outputs.id }}"
-            echo "Version     : 4.6.${{ github.run_number }} (code ${{ github.run_number }})"
+            echo "Version     : ${{ steps.site.outputs.vname }} (code ${{ github.run_number }})"
             echo "Signing key : $KEY_KIND"
             echo "SHA-256     : $SHA"
-            if [ "$KEY_KIND" = "test" ]; then echo; echo "TEST BUILD: signed with a throw-away key. It installs and works, but a later build cannot update it."; echo "Add the ANDROID_KEY_PASSWORD secret (android/README.md, step 1) for a permanent key."; fi
           } > out/BUILD-INFO.txt
           cat out/BUILD-INFO.txt
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.site.outputs.tag }}
+          VNAME: ${{ steps.site.outputs.vname }}
+          URL: ${{ steps.site.outputs.url }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$KEY_KIND" = "test" ]; then PRE="--prerelease"; NOTE="**Test build** (throw-away signing key): it installs and works, but the next build cannot update it. Add the ANDROID_KEY_PASSWORD secret for permanent builds."; else PRE="--latest"; NOTE="Signed with the permanent key: installs over the previous version and keeps your sign-in."; fi
+          cat > notes.md <<EOF
+          ## Gem ERP for Android $VNAME
+
+          **Install on a phone:** open this page on the phone and tap **gem-erp.apk** below (allow "install unknown apps" once).
+          Always-latest link: https://github.com/$REPO/releases/latest/download/gem-erp.apk
+
+          - The app opens $URL full screen. Updates to the website reach the app by themselves; a new APK is only needed when the Android wrapper changes.
+          - $NOTE
+          - Google Play: upload **gem-erp.aab**.
+          - Remove the browser bar: publish **assetlinks.json** (see android/README.md, step 3).
+
+          Signing key SHA-256: \`$SHA\`
+          EOF
+          gh release create "$TAG" out/gem-erp.apk out/gem-erp.aab out/assetlinks.json out/BUILD-INFO.txt \
+            --repo "$REPO" --target "$GITHUB_SHA" --title "Gem ERP Android $VNAME" --notes-file notes.md $PRE
           {
-            echo "## Gem ERP Android app built"
-            echo "- App address: ${{ steps.site.outputs.url }}"
-            echo "- Package: \`${{ steps.site.outputs.id }}\`"
+            echo "## Gem ERP Android $VNAME released"
+            echo "- Release: https://github.com/$REPO/releases/tag/$TAG"
+            echo "- Phone download: https://github.com/$REPO/releases/latest/download/gem-erp.apk"
             echo "- Signing key: **$KEY_KIND**"
-            echo "- Download **gem-erp-android** below (APK, AAB, assetlinks.json)."
-            if [ "$KEY_KIND" = "new" ]; then echo "- **First run:** also download **android-signing-key** and save it as the secret described in its READ-ME. It is kept for 3 days only."; fi
-            if [ "$KEY_KIND" = "test" ]; then echo "- Test build with a throw-away key. See android/README.md step 1."; fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -136,10 +172,3 @@ jobs:
           name: gem-erp-android
           path: out/
           retention-days: 30
-
-      - if: env.KEY_KIND == 'new'
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-signing-key
-          path: key/
-          retention-days: 3
