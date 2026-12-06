@@ -1,0 +1,32 @@
+Upload each file to the same folder in the repository (keep the folder paths).
+New files: js/core/brand.js, js/modules/entryguard.js, js/modules/repcenter.js, js/modules/start.js
+
+android/app/build.gradle
+css/books.css
+css/mobile.css
+icons/apple-touch-icon.png
+icons/icon-192.png
+icons/icon-512.png
+icons/icon.svg
+icons/maskable-512.png
+index.html
+js/core/brand.js
+js/core/icons.js
+js/core/loader.js
+js/core/router.js
+js/core/store.js
+js/modules/cloud.js
+js/modules/company.js
+js/modules/daily.js
+js/modules/entryguard.js
+js/modules/guide.js
+js/modules/menu.js
+js/modules/mobile.js
+js/modules/period.js
+js/modules/pick.js
+js/modules/repcenter.js
+js/modules/salesteam.js
+js/modules/start.js
+js/modules/system.js
+manifest.webmanifest
+sw.js

@@ -1,7 +1,7 @@
 {
-  "name": "Gem ERP",
-  "short_name": "Gem ERP",
-  "description": "Stock, sales, cutting, cash book and reports for a gem business.",
+  "name": "CORDO",
+  "short_name": "CORDO",
+  "description": "CORDO: the gem business suite. Stock, sales, cheques, accounts and reports.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

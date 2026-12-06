@@ -129,7 +129,7 @@ const Start = (function () {
   }
   return {
     go(i) { st.s = i; try { sessionStorage.setItem('gem_start', i); } catch (x) { } go(); scrollTo(0, 0); },
-    co(k, v) { D.co = D.co || {}; D.co[k] = (v || '').trim(); save(); refresh(); const b = document.querySelector('.brand'); if (b && k === 'name') b.innerHTML = '&#9670; ' + e(D.co.name || 'Gem ERP'); },
+    co(k, v) { D.co = D.co || {}; D.co[k] = (v || '').trim(); save(); refresh(); const b = document.querySelector('.brand'); if (b && k === 'name') b.querySelector('.bnm b') && (b.querySelector('.bnm b').textContent = D.co.name || 'CORDO'); },
     set(k, v) { if (k === 'startDate' && v && v > today()) { toast('The start date cannot be in the future.'); go(); return; } D[k] = v; save(); refresh(); },
     acc(a, v) { if (D.lock && D.startDate && D.startDate <= D.lock) return alert('The books are locked; opening balances cannot change.'); D.open = D.open || {}; const n = num(v); if (n) D.open[a] = n; else delete D.open[a]; save(); log('Opening balance of ' + a + ' set to ' + n); refresh(); },
     pset(id, k, v) {

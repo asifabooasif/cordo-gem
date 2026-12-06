@@ -21,7 +21,7 @@ const GemStore=(function(){
   if(legacy){const n=Date.now();keys().forEach(k=>{D._m[k]=n})}
   keys().forEach(k=>{const s=GM.ser(D[k]);if(s!==undefined)LS[k]=s});
   const pack=()=>'{'+keys().filter(k=>LS[k]!==undefined).map(k=>JSON.stringify(k)+':'+LS[k]).concat(['"_m":'+JSON.stringify(D._m),'"_sy":'+JSON.stringify(D._sy),'"_bi":'+JSON.stringify(D._bi),'"_seed":'+(D._seed?1:0)]).join(',')+'}';
-  function storeFail(err){window.__storeErr=String(err&&err.message||err);if(!warned){warned=true;alert('Gem ERP could not save to this device ('+window.__storeErr+'). Download a backup now so nothing is lost.')}}
+  function storeFail(err){window.__storeErr=String(err&&err.message||err);if(!warned){warned=true;alert('CORDO could not save to this device ('+window.__storeErr+'). Download a backup now so nothing is lost.')}}
   function save(){if(window.__ro){roBlock();return}dirty=true;clearTimeout(tm);tm=setTimeout(flush,300)}
   function flush(){
     clearTimeout(tm);if(!dirty)return fl;dirty=false;

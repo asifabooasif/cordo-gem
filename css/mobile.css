@@ -70,3 +70,14 @@ label.mob-sw input:focus-visible+i{outline:2px solid var(--ac);outline-offset:2p
 html.is-app .bn,html.is-app .top,html.is-app .sb{-webkit-user-select:none;user-select:none}
 @media print{#ptr,.mob-inst,.mob-net,.sheet-h{display:none!important}}
 @media(prefers-reduced-motion:reduce){dialog#dlg{animation:none}.scanframe::after{animation:none}}
+
+/* CORDO brand */
+.cordo-word{font-weight:800;letter-spacing:.18em}
+.gcard h2.cordo-word{font-size:30px;margin:6px 0 0;letter-spacing:.22em}
+.gcard .cordo-tag{margin:2px 0 14px;opacity:.75}
+.cordo-foot{margin-top:18px;padding-top:8px;border-top:1px solid #ddd;font-size:10.5px;color:#777;display:flex;align-items:center;gap:5px;justify-content:center}
+.cordo-foot svg{vertical-align:middle}
+.tinst{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);background:var(--s);color:var(--t);border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
+.tinst[hidden]{display:none}
+.sbfoot-cordo{display:flex;align-items:center;gap:8px;padding:8px 14px;font-size:11.5px;opacity:.7}
+@media (max-width:800px){.tinst span{display:none}.tinst{padding:6px 8px}}

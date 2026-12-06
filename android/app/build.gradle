@@ -19,7 +19,7 @@ android {
         versionCode vCode
         versionName (System.getenv('VERSION_NAME') ?: ("4.6." + vCode))
 
-        resValue "string", "appName", "Gem ERP"
+        resValue "string", "appName", "CORDO"
         resValue "string", "launchUrl", "https://" + twaHost + twaPath
         resValue "string", "providerAuthority", appId + ".fileprovider"
         resValue "string", "assetStatements",

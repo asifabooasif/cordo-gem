@@ -31,6 +31,6 @@ window.GemDB=(function(){
     ks.forEach((k,i)=>{window.__MEDIA[k]=vs[i]});
   }catch(x){window.__idbOK=false;window.__idbErr=String(x&&x.message||x)}
   const tags=[...document.querySelectorAll('script[type="text/gem-script"]')];
-  const fail=src=>{const d=document.createElement('div');d.style.cssText='padding:24px;font:15px system-ui;color:#b91c1c';d.textContent='Gem ERP could not load '+src+'. Check your connection and reload the page.';document.body.prepend(d)};
+  const fail=src=>{const d=document.createElement('div');d.style.cssText='padding:24px;font:15px system-ui;color:#b91c1c';d.textContent='CORDO could not load '+src+'. Check your connection and reload the page.';document.body.prepend(d)};
   tags.forEach(t=>{const s=document.createElement('script');s.src=t.getAttribute('src');s.async=false;s.onerror=()=>fail(s.src);document.body.appendChild(s)});
 })();

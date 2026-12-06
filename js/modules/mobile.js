@@ -26,24 +26,27 @@ const Mob = (function () {
   document.addEventListener('pointerdown', ev => { if (ev.pointerType === 'touch' && near(ev, 'button,.bn button,.ni,.mi,[role=radio],[role=tab]')) buzz(6); }, { passive: true });
 
   /* ---------- install ---------- */
-  let bip = null;
-  addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); bip = ev; banner(); });
-  addEventListener('appinstalled', () => { bip = null; setc('installed', 1); toast('Gem ERP is installed. Open it from your home screen.'); const b = document.getElementById('mobinst'); if (b) b.remove(); });
+  let bip = window.__bip || null;
+  addEventListener('gem-bip', () => { bip = window.__bip; banner(); topBtn(); });
+  addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); bip = ev; window.__bip = ev; banner(); topBtn(); });
+  /* the Install app button in the top bar: shown whenever this is not the installed app */
+  function topBtn() { const t = document.getElementById('tinst'); if (t) t.hidden = standalone() || !!cfg().installed && !bip; }
+  addEventListener('appinstalled', () => { bip = null; window.__bip = null; setc('installed', 1); topBtn(); toast('CORDO is installed. Open it from your home screen.'); const b = document.getElementById('mobinst'); if (b) b.remove(); });
   async function install() {
     if (standalone()) return toast('You are already using the installed app.');
     if (bip) { bip.prompt(); const r = await bip.userChoice; bip = null; if (r && r.outcome === 'accepted') buzz([10, 40, 10]); return; }
     const d = dlgEl(); d.className = '';
-    d.innerHTML = `<h3>Install Gem ERP</h3>${ios ? `<ol style="padding-left:20px;line-height:1.9"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button <span style="font-size:18px">⎋</span> at the bottom.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><p class="m">It opens full screen like any app, works offline and keeps you signed in.</p>` : `<ol style="padding-left:20px;line-height:1.9"><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu at the top right.</li><li>Choose <b>Install app</b> (or <b>Add to Home screen</b>).</li></ol><p class="m">Or install the Android app file (APK) – see System → Mobile App.</p>`}<div class="dlgbar"><button class="b1" onclick="dlg.close()">OK</button></div>`;
+    const desk = !phone() && !ios;
+    d.innerHTML = `<h3>Install CORDO</h3>${cfg().installed ? '<p class="ok">CORDO is already installed on this device. Open it from the home screen or the apps list.</p>' : ''}${ios ? `<ol style="padding-left:20px;line-height:1.9"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button at the bottom (the square with an arrow).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><p class="m">It opens full screen like any app, works offline and keeps you signed in.</p>` : desk ? `<ol style="padding-left:20px;line-height:1.9"><li>Open this page in <b>Chrome</b> or <b>Microsoft Edge</b>.</li><li>Click the <b>install icon</b> at the right end of the address bar (a small screen with a down arrow).</li><li>If you do not see it: <b>⋮</b> menu → <b>Cast, save and share</b> → <b>Install page as app</b> (Edge: <b>⋯</b> → <b>Apps</b> → <b>Install this site as an app</b>).</li></ol><p class="m">CORDO then opens in its own window from the Start menu, desktop or Dock, with no address bar.</p>` : `<ol style="padding-left:20px;line-height:1.9"><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu at the top right.</li><li>Choose <b>Install app</b> (or <b>Add to Home screen</b> → <b>Install</b>).</li></ol><p class="m">Or download the Android app from System → Mobile App.</p>`}<div class="dlgbar"><button class="b1" onclick="dlg.close()">OK</button></div>`;
     d.showModal();
   }
   function banner() {
-    if (standalone() || !phone() || cfg().noBanner || document.getElementById('mobinst')) return;
-    const n = (cfg().visits || 0); if (n < 2 && !bip) return;
+    if (standalone() || !phone() || (cfg().noBanner && Date.now() - cfg().noBanner < 7 * 864e5) || document.getElementById('mobinst')) return;
     const b = document.createElement('div'); b.id = 'mobinst'; b.className = 'mob-inst noprint';
-    b.innerHTML = `<img src="icons/icon-192.png" alt=""><div><b>Install the Gem ERP app</b><small>Full screen, faster, works offline</small></div><button class="b1 sm" id="mobinstb">Install</button><button class="mob-x" aria-label="Not now">✕</button>`;
+    b.innerHTML = `<img src="icons/icon-192.png" alt=""><div><b>Install the CORDO app</b><small>Full screen, faster, works offline</small></div><button class="b1 sm" id="mobinstb">Install</button><button class="mob-x" aria-label="Not now">✕</button>`;
     document.body.appendChild(b);
     b.querySelector('#mobinstb').onclick = () => { b.remove(); install(); };
-    b.querySelector('.mob-x').onclick = () => { b.remove(); setc('noBanner', 1); };
+    b.querySelector('.mob-x').onclick = () => { b.remove(); setc('noBanner', Date.now()); };
   }
 
   /* ---------- Back button: close the sheet / menu before leaving the page ---------- */
@@ -235,7 +238,7 @@ const Mob = (function () {
     setc('notify', true); try { const r = await navigator.serviceWorker.ready; if (r.periodicSync) { const st = await navigator.permissions.query({ name: 'periodic-background-sync' }); if (st.state === 'granted') await r.periodicSync.register('gem-due', { minInterval: 6 * 3600e3 }); } } catch (x) { }
     await digest(); toast('Notifications are on'); go();
   }
-  async function testNote() { const r = await navigator.serviceWorker.getRegistration(); if (!r || Notification.permission !== 'granted') return alert('Turn notifications on first.'); r.showNotification('Gem ERP notifications work', { body: 'You will be told about cheques, memos and promised payments that fall due.', icon: 'icons/icon-192.png', tag: 'gem-test', data: { url: '#mobile' } }); }
+  async function testNote() { const r = await navigator.serviceWorker.getRegistration(); if (!r || Notification.permission !== 'granted') return alert('Turn notifications on first.'); r.showNotification('CORDO notifications work', { body: 'You will be told about cheques, memos and promised payments that fall due.', icon: 'icons/icon-192.png', tag: 'gem-test', data: { url: '#mobile' } }); }
   function badge() {
     try { if (!('setAppBadge' in navigator)) return; const n = typeof alerts === 'function' ? alerts().filter(a => a[0] === 'bad').length : 0; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch (x) { }
   }
@@ -247,7 +250,7 @@ const Mob = (function () {
     if (!window.lockIsSet || !lockIsSet()) return alert('Set a screen-lock PIN first (System Health → Screen lock). Fingerprint unlock works on top of the PIN, so the PIN is the backup.');
     if (!(await bioOk())) return alert('This phone or browser has no fingerprint / face unlock available to apps.');
     try {
-      const c = await navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'Gem ERP' }, user: { id: rnd(16), name: (window.Me && Me.email) || 'gem-erp', displayName: 'Gem ERP screen lock' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000, attestation: 'none' } });
+      const c = await navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'CORDO' }, user: { id: rnd(16), name: (window.Me && Me.email) || 'gem-erp', displayName: 'CORDO screen lock' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000, attestation: 'none' } });
       localStorage.setItem(FP, b64(c.rawId)); buzz([10, 40, 10]); toast('Fingerprint / face unlock is on'); go();
     } catch (x) { if (x.name !== 'NotAllowedError') alert('Could not set it up: ' + (x.message || x)); }
   }
@@ -279,7 +282,7 @@ const Mob = (function () {
     const perm = 'Notification' in window ? Notification.permission : 'none', fp = !!localStorage.getItem(FP), sw = (k, l, d) => `<label class="mob-sw"><span><b>${l}</b><small class="m">${d}</small></span><input type="checkbox" ${on(k) ? 'checked' : ''} onchange="Mob.set('${k}',this.checked)"><i></i></label>`;
     const apk = 'https://github.com/' + (location.hostname.split('.')[0] || '') + '/' + (location.pathname.split('/')[1] || '') + '/releases/latest/download/gem-erp.apk';
     return `<h1>Mobile App</h1>
-    <div class="card mob-hero"><img src="icons/icon-192.png" alt=""><div><h3 style="margin:0">${standalone() ? (twa() ? 'You are using the Android app' : 'You are using the installed app') : 'Install Gem ERP on your phone'}</h3><p class="m" style="margin:4px 0 10px">${standalone() ? 'Full screen, works offline, keeps you signed in. Updates arrive by themselves.' : 'Full screen like any app, faster to open, works offline and updates by itself.'}</p>${standalone() ? '' : '<button class="b1" onclick="Mob.install()">Install app</button>'}</div></div>
+    <div class="card mob-hero"><img src="icons/icon-192.png" alt=""><div><h3 style="margin:0">${standalone() ? (twa() ? 'You are using the Android app' : 'You are using the installed app') : 'Install CORDO on this device'}</h3><p class="m" style="margin:4px 0 10px">${standalone() ? 'Full screen, works offline, keeps you signed in. Updates arrive by themselves.' : 'Full screen like any app, faster to open, works offline and updates by itself.'}</p>${standalone() ? '' : '<button class="b1" onclick="Mob.install()">Install app</button>'}</div></div>
     <div class="card"><h3>Notifications</h3><p class="m">Cheques to deposit or due to be paid, memos due back, promised payments and tasks due – shown on the phone, also when the app is closed (Android, installed app).</p>
       <div class="bar">${perm === 'granted' && on('notify') ? '<b style="color:var(--g)">✔ On</b><button onclick="Mob.testNote()">Send a test</button><button onclick="Mob.notifyNow(true)">Show what is due now</button><button onclick="Mob.set(\'notify\',false)">Turn off</button>' : perm === 'denied' ? '<span class="bad">Blocked in the phone or browser settings. Allow notifications for this app there.</span>' : '<button class="b1" onclick="Mob.notifyOn()">Turn on notifications</button>'}</div></div>
     <div class="card"><h3>Fingerprint / face unlock</h3><p class="m">Unlock the screen lock with your fingerprint or face instead of typing the PIN. The PIN stays as the backup.</p><div class="bar" id="mobbio">${fp ? '<b style="color:var(--g)">✔ On for this device</b><button onclick="Mob.bioOff()">Turn off</button>' : '<button class="b1" onclick="Mob.bioEnrol()">Set up fingerprint / face unlock</button>'}</div></div>
@@ -300,7 +303,7 @@ const Mob = (function () {
     document.documentElement.classList.toggle('is-app', standalone()); document.documentElement.classList.toggle('is-touch', touch()); document.documentElement.classList.toggle('is-ios', ios);
     watchLayers(); watchLock(); action(); net();
     new MutationObserver(addShareButtons).observe(dlgEl() || document.body, { childList: true, subtree: false, attributes: true, attributeFilter: ['open'] });
-    setTimeout(() => { banner(); badge(); notifyNow(); }, 2500);
+    setTimeout(() => { banner(); topBtn(); badge(); notifyNow(); }, 2500);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { badge(); notifyNow(); } });
     setInterval(() => { if (!document.hidden) notifyNow(); }, 30 * 60000);
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.go) { location.hash = ev.data.go.replace(/^#/, ''); } });

@@ -20,7 +20,7 @@ function gate(kind,msg){
     denied:`<p><b>${e(user&&user.email||'')}</b> is not on the team list.</p><p class="m">Ask the owner to add this email under Team &amp; Access, then sign in again.</p><button id="go" class="b1">Sign out</button>`,
     error:`<p class="bad">${e(msg||'Something went wrong.')}</p><div class="bar"><button id="gr" class="b1">Try again</button>${user?'<button id="go">Sign out</button>':''}</div>${loc}`
   }[kind];
-  g.innerHTML=`<div class="gcard"><div class="glogo">&#9670;</div><h2>Gem ERP</h2>${body}</div>`;
+  g.innerHTML=`<div class="gcard"><div class="glogo">&#9670;</div><h2 class="cordo-word">CORDO</h2><p class="m cordo-tag">Gem business suite</p>${body}</div>`;
   const on=(id,f)=>{const b=g.querySelector('#'+id);if(b)b.onclick=f};
   on('gs',signIn);on('go',signOut);on('gr',()=>location.reload());
   on('gl',()=>{window.Me={email:'',role:'owner',local:true};status='local';enter();pill()});
