@@ -289,9 +289,9 @@ const Mob = (function () {
       ${sw('ptr', 'Pull down to refresh', 'Pull the page down from the top to refresh and check for updates.')}
       ${sw('swipe', 'Swipe from the left edge for the menu', 'Swipe left inside the menu to close it.')}
       ${sw('awake', 'Keep the screen on while scanning', 'The phone does not go to sleep while the camera is scanning.')}</div>
-    <div class="card"><h3>Android app (APK and Play Store)</h3><p class="m">The Android app opens this same app full screen, without the browser bar, with its own icon, notifications and fingerprint unlock. It always shows the latest version: there is nothing to update in the app itself.</p>
-      <ol style="padding-left:20px;line-height:1.8"><li>On GitHub open your repository → <b>Actions</b> → <b>Build Android app</b> → <b>Run workflow</b>.</li><li>When it finishes (about 5 minutes), open the run and download <b>gem-erp-android</b>. It holds <code>gem-erp.apk</code> (install on phones), <code>gem-erp.aab</code> (for the Play Store) and <code>assetlinks.json</code>.</li><li>First time only: follow <code>android/README.md</code> to keep the signing key and to publish <code>assetlinks.json</code>, so the app opens without the browser bar.</li></ol>
-      <p class="m">Repository: <a href="${e(repo)}/actions" target="_blank" rel="noopener">${e(repo)}/actions</a></p></div>`;
+    <div class="card"><h3>Android app</h3><p class="m">The Android app opens this same app full screen, with its own icon, notifications and fingerprint unlock. Changes to the app reach it by themselves: you only install a new file when the Android app itself changes (you will see a new release).</p>
+      <div class="bar"><a class="b1" style="text-decoration:none;padding:10px 16px;border-radius:12px" href="${e(repo)}/releases/latest/download/gem-erp.apk">⬇ Download the Android app (APK)</a><a href="${e(repo)}/releases" target="_blank" rel="noopener">All releases</a></div>
+      <p class="m">Open this page on the Android phone and tap the button; allow “install unknown apps” once. For Google Play, upload <code>gem-erp.aab</code> from the same release.</p></div>`;
   };
 
   /* ---------- start ---------- */
@@ -313,3 +313,5 @@ const Mob = (function () {
 })();
 window.Mob = Mob;
 NAV.push(['mobile', 'Mobile App']);
+/* show it in the System menu, after File Storage */
+try { const g = GROUPS.find(x => x.id === 'system'); if (g && !g.p.includes('mobile')) g.p.splice(Math.max(0, g.p.indexOf('storage') + 1), 0, 'mobile'); PD.mobile = 'Install the app, notifications, fingerprint unlock, scanning, Android APK'; } catch (x) { }

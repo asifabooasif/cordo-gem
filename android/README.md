@@ -1,7 +1,7 @@
 # Gem ERP – Android app
 
 The Android app is a **Trusted Web Activity**: it opens your published Gem ERP (for example
-`https://asifabooasif.github.io/cordo/`) full screen, with its own icon, splash screen and notifications, using
+`https://asifabooasif.github.io/cordo-gem/`) full screen, with its own icon, splash screen and notifications, using
 Chrome's engine. Google sign-in, Firestore sync, the camera scanner, fingerprint unlock and offline use all work
 exactly as on the web. When you push an update to GitHub, every phone gets it the next time the app opens –
 you never rebuild the app for normal changes.
@@ -10,44 +10,44 @@ You need: the Chrome browser on the phone (it is on almost every Android phone) 
 
 ---
 
-## 1. One time: create the signing key
+## 1. One time: the signing password
 
-Every Android app is signed. Updates must be signed with the **same key**, so the key is made once and kept.
+Every Android app is signed, and every update must be signed with the **same key**.
 
 1. GitHub → your repository → **Settings → Secrets and variables → Actions → New repository secret**
    - Name: `ANDROID_KEY_PASSWORD`
-   - Value: a long password you invent (at least 12 characters). Write it down somewhere safe.
-2. **Actions → Build Android app → Run workflow** (leave the address empty) → **Run workflow**.
-3. When the run is green, open it. Download **android-signing-key** (kept for 3 days only) and save both files
-   somewhere safe, **not** in the repository.
-4. New repository secret again:
-   - Name: `ANDROID_KEYSTORE_BASE64`
-   - Value: the whole text inside `ANDROID_KEYSTORE_BASE64.txt`.
+   - Value: a long password you invent (at least 12 characters). **Write it down somewhere safe.**
+2. That's all. The first build makes the app's permanent key and keeps it in `android/signing/gem-erp.p12.enc`,
+   encrypted with your password. Never delete that file and never change the secret, or phones cannot update the app.
 
-From now on every build uses your key. Losing the key (or the password) means a new app that cannot update the old one.
+> Without the secret you get a **test build** (marked *Pre-release*): it installs and works, but the next build
+> cannot update it.
 
-> If you run the workflow without any secrets, you get a **test build** with a throw-away key: it installs and
-> works, but a later build cannot update it.
+## 2. Builds and releases (automatic)
 
-## 2. Build the app (any time)
-
-**Actions → Build Android app → Run workflow.** After about 5 minutes download **gem-erp-android**:
+A new release is built and published by itself whenever anything in `android/` or `icons/` changes, or when you press
+**Actions → Build Android app → Run workflow**. Each release (Releases page, right side of the repository) holds:
 
 | File | What it is |
 |---|---|
-| `gem-erp.apk` | Install directly on phones (send it by WhatsApp / Drive, tap it, allow "install unknown apps" once). |
+| `gem-erp.apk` | Install on phones: open the release on the phone, tap it, allow "install unknown apps" once. |
 | `gem-erp.aab` | Upload to the Google Play Console. |
 | `assetlinks.json` | Proves the website and the app belong together (step 3). |
 | `BUILD-INFO.txt` | Address, package name, version and key fingerprint. |
 
-The workflow also runs by itself when anything in `android/` changes.
+**Always-latest download link** (also on the app's System → Mobile App page):
+`https://github.com/asifabooasif/cordo-gem/releases/latest/download/gem-erp.apk`
+
+**Do phones need a new APK for every update?** No. The app shows the live website, so every change you push to
+GitHub reaches the app the next time it opens. A new APK is only needed when the Android wrapper itself changes
+(icon, name, address); installing it over the old one keeps everything.
 
 ## 3. One time: remove the browser bar (Digital Asset Links)
 
 Until this is done the app works but shows a small address bar at the top.
 
 Android looks for the file at the **root of the domain**: `https://asifabooasif.github.io/.well-known/assetlinks.json`.
-Your app lives in `/cordo/`, so the file must go into your *user site* repository:
+Your app lives in `/cordo-gem/`, so the file must go into your *user site* repository:
 
 1. Create (or open) the repository named exactly **`asifabooasif.github.io`** (public). Settings → Pages → deploy from the `main` branch.
 2. Add the file `.well-known/assetlinks.json` with the content from the build download.
@@ -77,4 +77,4 @@ Each new upload needs a higher version code: the workflow uses the run number, s
 ## Building by hand (optional)
 
 Install Android Studio, open the `android/` folder, set `twaHost`, `twaPath` and `appId` in `gradle.properties`,
-then *Build → Generate Signed App Bundle / APK*.
+run `python tools/android-icons.py` once (needs Pillow) to make the icons, then *Build → Generate Signed App Bundle / APK*.
