@@ -1,7 +1,7 @@
 /* Gem ERP service worker.
    Makes the app open offline. VERSION and ASSETS are rewritten by tools/stamp-sw.js,
    so every change to a file gives a new cache and users get the update banner. */
-const VERSION = 'gem-erp-2beb5fa58a';
+const VERSION = 'gem-erp-036def31c3';
 /* ASSETS:BEGIN */
 const ASSETS = [
   './',
@@ -9,6 +9,7 @@ const ASSETS = [
   'css/books.css',
   'css/documents.css',
   'css/fonts.css',
+  'css/mobile.css',
   'css/nova.css',
   'css/overrides.css',
   'css/people.css',
@@ -88,6 +89,7 @@ const ASSETS = [
   'js/modules/lots.js',
   'js/modules/memo.js',
   'js/modules/menu.js',
+  'js/modules/mobile.js',
   'js/modules/parties.js',
   'js/modules/partners.js',
   'js/modules/paycal.js',
@@ -130,7 +132,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== RUNTIME).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== RUNTIME && k !== 'gem-digest').map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -138,6 +140,29 @@ self.addEventListener('activate', e => {
 self.addEventListener('message', e => {
   if (e.data === 'SKIP_WAITING') self.skipWaiting();
 });
+
+/* notifications: tapping one opens the app on the right page */
+self.addEventListener('notificationclick', e => {
+  e.notification.close(); const go = (e.notification.data && e.notification.data.url) || '';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => {
+    const w = L.find(c => c.url.startsWith(self.registration.scope));
+    if (w) { w.postMessage({ go }); return w.focus(); }
+    return self.clients.openWindow(self.registration.scope + (go ? go : ''));
+  }));
+});
+/* background check (installed app on Android): the app leaves a list of what falls due; show anything due today
+   that was not shown yet. Nothing leaves the phone. */
+async function dueCheck() {
+  const c = await caches.open('gem-digest'), r = await c.match('/__digest'); if (!r) return;
+  const d = await r.json(), n = new Date(), t = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+  const sr = await c.match('/__shown'), shown = sr ? await sr.json() : {}; Object.keys(shown).forEach(k => { if (shown[k] < t) delete shown[k]; });
+  const todo = (d.items || []).filter(x => x.date <= t && !shown[x.id]); if (!todo.length) return;
+  if (todo.length > 4) await self.registration.showNotification(todo.length + ' things need you today', { body: todo.slice(0, 4).map(x => x.t).join('\n'), icon: 'icons/icon-192.png', tag: 'gem-sum', data: { url: '#alerts' } });
+  else for (const x of todo) await self.registration.showNotification(x.t, { body: x.b, icon: 'icons/icon-192.png', tag: x.id, data: { url: x.u } });
+  todo.forEach(x => shown[x.id] = t); await c.put('/__shown', new Response(JSON.stringify(shown)));
+  try { if (self.navigator.setAppBadge) self.navigator.setAppBadge(todo.length); } catch (x) { }
+}
+self.addEventListener('periodicsync', e => { if (e.tag === 'gem-due') e.waitUntil(dueCheck()); });
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -169,7 +194,8 @@ self.addEventListener('fetch', e => {
   // Outside files: only the Firebase library and fonts are kept offline. Google sign-in, Google Drive, Firestore and
   // every other API call go straight to the network untouched (caching them broke the Drive connection: stale folder
   // look-ups, stale token checks and long-poll channels served from the cache).
-  if (!/^(www\.gstatic\.com|fonts\.gstatic\.com|fonts\.googleapis\.com)$/.test(url.hostname) || (url.hostname === 'www.gstatic.com' && !/^\/firebasejs\//.test(url.pathname))) return;
+  const keep = (/^(fonts\.gstatic\.com|fonts\.googleapis\.com)$/.test(url.hostname)) || (url.hostname === 'www.gstatic.com' && /^\/firebasejs\//.test(url.pathname)) || (url.hostname === 'cdn.jsdelivr.net' && /^\/npm\/@zxing\//.test(url.pathname));
+  if (!keep) return;
   e.respondWith(
     caches.open(RUNTIME).then(c =>
       c.match(req).then(hit => hit || fetch(req).then(res => {
