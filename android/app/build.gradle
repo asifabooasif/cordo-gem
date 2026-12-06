@@ -1,0 +1,55 @@
+/* Gem ERP Android app: a Trusted Web Activity. It opens the published web app full screen in Chrome's engine, so
+   Google sign-in, notifications, the camera scanner and fingerprint unlock all work exactly as on the web, and every
+   update to the website reaches the app at once. */
+plugins { id 'com.android.application' }
+
+def twaHost = project.findProperty('twaHost')
+def twaPath = project.findProperty('twaPath')
+def appId = project.findProperty('appId')
+def vCode = (System.getenv('VERSION_CODE') ?: '1') as Integer
+
+android {
+    namespace 'io.github.gemerp.twa'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId appId
+        minSdk 21
+        targetSdk 34
+        versionCode vCode
+        versionName "4.6." + vCode
+
+        resValue "string", "appName", "Gem ERP"
+        resValue "string", "launchUrl", "https://" + twaHost + twaPath
+        resValue "string", "providerAuthority", appId + ".fileprovider"
+        resValue "string", "assetStatements",
+                '[{ \\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"],' +
+                ' \\"target\\": {\\"namespace\\": \\"web\\", \\"site\\": \\"https://' + twaHost + '\\"}}]'
+        manifestPlaceholders = [hostName: twaHost, pathPrefix: twaPath]
+    }
+
+    signingConfigs {
+        release {
+            if (System.getenv('KS_FILE')) {
+                storeFile file(System.getenv('KS_FILE'))
+                storePassword System.getenv('KS_PASS')
+                keyAlias System.getenv('KS_ALIAS')
+                keyPassword System.getenv('KS_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('KS_FILE')) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

@@ -1,7 +1,8 @@
 /* Gem ERP :: modules/system.js
    System Health page (storage, restore points, cloud status, problem log, what's new), error capture and the first-run setup. */
-const APP_VERSION='4.5.0';
+const APP_VERSION='4.6.0';
 const CHANGES=[
+ ['4.6.0','Mobile app: install on Android and iPhone, Android app (APK / Play Store) built by GitHub, bottom tab bar with a Scan button, forms as swipe-down sheets, Back button closes them, pull to refresh, swipe for the menu, fingerprint / face unlock, notifications for cheques and memos due (also in the background), app badge, share sheet for invoices and stones, vibration, offline banner. System → Mobile App.'],
  ['4.5.0','System → Delete Data: clear test and demo records by category (all transactions, everything, or chosen categories) on this device and in Firestore, with unused files removed from Firebase and a step-by-step clean-out guide.'],
  ['4.4.0','Pay by our cheque (cheque book leaves) or by passing on a customer cheque in hand, in every payment: suppliers, lots, vouchers, expenses, investors. Bounced and given-back endorsed cheques reverse correctly. Google Drive connection fixed, with a connection test.'],
  ['3.0.0','New look: Nova (dark) and Aurora (light), fonts stored inside the app, animated charts and illustrations.'],
