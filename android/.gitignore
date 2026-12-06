@@ -1,0 +1,9 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.jks
+*.keystore
+# made by tools/android-icons.py during the build
+app/src/main/res/mipmap-*/
+app/src/main/res/drawable/
