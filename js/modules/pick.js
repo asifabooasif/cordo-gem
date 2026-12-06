@@ -6,6 +6,15 @@ const Pick = (function () {
   const MIN = 2;
   const norm = s => String(s || '').toLowerCase();
   let panel = null, cur = null;
+  const phone = () => matchMedia('(max-width:800px), (pointer:coarse)').matches;
+  /* keep a floating list next to its box (scrolling or resizing used to close it, which made every search box on phones
+     open and close again by itself) */
+  const place = () => {
+    if (!panel || !cur || panel.classList.contains('pk-in-flow')) return;
+    const r = cur.inp.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) { closePanel(); return; }
+    const ph = Math.min(panel.scrollHeight, 280), below = innerHeight - r.bottom;
+    panel.style.left = r.left + 'px'; panel.style.width = Math.max(r.width, 220) + 'px'; panel.style.top = (below > ph + 12 || below > r.top ? r.bottom + 2 : r.top - ph - 2) + 'px'; panel.style.maxHeight = '280px';
+  };
   const closePanel = () => { if (panel) { panel.remove(); panel = null; } if (cur) { cur.w.classList.remove('open'); cur = null; } };
   const items = sel => { const out = []; [...sel.children].forEach(c => { if (c.tagName === 'OPTGROUP') [...c.children].forEach(o => out.push({ o, g: c.label })); else out.push({ o: c, g: '' }); }); return out; };
   function enhance(sel) {
@@ -29,15 +38,17 @@ const Pick = (function () {
       list.slice(0, 200).forEach((x, i) => { if (x.g !== last) { last = x.g; if (x.g) h += `<div class="pk-g">${e(x.g)}</div>`; } h += `<div class="pk-i${x.o.value === sel.value ? ' sel' : ''}${i === hi ? ' hi' : ''}" data-i="${i}">${e(x.o.textContent.trim() || '—')}</div>`; });
       panel.innerHTML = h || '<div class="pk-g">Nothing matches</div>' + '';
       if (list.length > 200) panel.insertAdjacentHTML('beforeend', '<div class="pk-g">Type more to narrow the list…</div>');
-      const host = inp.closest('dialog[open]') || document.body; host.appendChild(panel);
-      const r = inp.getBoundingClientRect(), ph = Math.min(panel.scrollHeight, 280), below = innerHeight - r.bottom;
-      panel.style.left = r.left + 'px'; panel.style.width = Math.max(r.width, 220) + 'px'; panel.style.top = (below > ph + 12 || below > r.top ? r.bottom + 2 : r.top - ph - 2) + 'px'; panel.style.maxHeight = '280px';
+      /* phones: the list opens right under the box and scrolls with the page, so the on-screen keyboard cannot push it
+         away; computers: a floating list that follows the box */
+      if (phone()) { panel.classList.add('pk-in-flow'); w.appendChild(panel); }
+      else { (inp.closest('dialog[open]') || document.body).appendChild(panel); place(); }
       panel.onmousedown = ev => { const d = ev.target.closest('.pk-i'); if (!d) return; ev.preventDefault(); choose(list[+d.dataset.i]); };
       const sl = panel.querySelector('.hi, .sel'); if (sl) sl.scrollIntoView({ block: 'nearest' });
     }
     function choose(x) { if (!x) return; desc.set.call(sel, x.o.value); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); closePanel(); inp.value = txt(); inp.blur(); }
     inp.addEventListener('focus', () => { hi = Math.max(0, items(sel).findIndex(x => x.o.value === sel.value)); inp.select(); show(''); });
     inp.addEventListener('input', () => { hi = 0; show(inp.value); });
+
     inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) { closePanel(); inp.value = txt(); } }, 120));
     inp.addEventListener('keydown', ev => {
       if (!panel) { if (ev.key === 'ArrowDown') show(inp.value); return; }
@@ -50,7 +61,7 @@ const Pick = (function () {
   }
   /* tick-lists of stones: search + category + lot */
   function enhancePick(box) {
-    if (box.dataset.pk || box.children.length < 4) return; box.dataset.pk = '1';
+    if (box.dataset.pk || box.children.length < 4 || box.classList.contains('pm-list')) return; box.dataset.pk = '1';
     const rows = () => [...box.children].filter(c => c.tagName === 'DIV' && !c.classList.contains('pkbar')), txtOf = r => norm(r.textContent);
     const all = rows().map(txtOf).join(' '), cats = (typeof TYPES !== 'undefined' ? TYPES : []).filter(t => all.includes(norm(t))), lots = (D.lots || []).filter(l => all.includes(norm(l.no)));
     const bar = document.createElement('div'); bar.className = 'pkbar';
@@ -63,6 +74,8 @@ const Pick = (function () {
   const scan = root => { if (!root || !root.querySelectorAll) return; root.querySelectorAll('select').forEach(enhance); root.querySelectorAll('.pick').forEach(enhancePick); };
   let t = 0;
   new MutationObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { scan(document.getElementById('dlg')); scan(document.getElementById('pg')); }); }).observe(document.body, { childList: true, subtree: true });
-  addEventListener('scroll', closePanel, true); addEventListener('resize', closePanel);
+  addEventListener('scroll', ev => { if (panel && ev.target && panel.contains && (ev.target === panel || panel.contains(ev.target))) return; place(); }, true);
+  addEventListener('resize', place);
+  if (window.visualViewport) visualViewport.addEventListener('resize', place);
   return { scan, enhance };
 })();

@@ -277,7 +277,7 @@ const Mob = (function () {
   /* ---------- settings page ---------- */
   pages.mobile = function () {
     const perm = 'Notification' in window ? Notification.permission : 'none', fp = !!localStorage.getItem(FP), sw = (k, l, d) => `<label class="mob-sw"><span><b>${l}</b><small class="m">${d}</small></span><input type="checkbox" ${on(k) ? 'checked' : ''} onchange="Mob.set('${k}',this.checked)"><i></i></label>`;
-    const repo = 'https://github.com/' + (location.hostname.split('.')[0] || '') + '/' + (location.pathname.split('/')[1] || '');
+    const apk = 'https://github.com/' + (location.hostname.split('.')[0] || '') + '/' + (location.pathname.split('/')[1] || '') + '/releases/latest/download/gem-erp.apk';
     return `<h1>Mobile App</h1>
     <div class="card mob-hero"><img src="icons/icon-192.png" alt=""><div><h3 style="margin:0">${standalone() ? (twa() ? 'You are using the Android app' : 'You are using the installed app') : 'Install Gem ERP on your phone'}</h3><p class="m" style="margin:4px 0 10px">${standalone() ? 'Full screen, works offline, keeps you signed in. Updates arrive by themselves.' : 'Full screen like any app, faster to open, works offline and updates by itself.'}</p>${standalone() ? '' : '<button class="b1" onclick="Mob.install()">Install app</button>'}</div></div>
     <div class="card"><h3>Notifications</h3><p class="m">Cheques to deposit or due to be paid, memos due back, promised payments and tasks due – shown on the phone, also when the app is closed (Android, installed app).</p>
@@ -289,9 +289,9 @@ const Mob = (function () {
       ${sw('ptr', 'Pull down to refresh', 'Pull the page down from the top to refresh and check for updates.')}
       ${sw('swipe', 'Swipe from the left edge for the menu', 'Swipe left inside the menu to close it.')}
       ${sw('awake', 'Keep the screen on while scanning', 'The phone does not go to sleep while the camera is scanning.')}</div>
-    <div class="card"><h3>Android app</h3><p class="m">The Android app opens this same app full screen, with its own icon, notifications and fingerprint unlock. Changes to the app reach it by themselves: you only install a new file when the Android app itself changes (you will see a new release).</p>
-      <div class="bar"><a class="b1" style="text-decoration:none;padding:10px 16px;border-radius:12px" href="${e(repo)}/releases/latest/download/gem-erp.apk">⬇ Download the Android app (APK)</a><a href="${e(repo)}/releases" target="_blank" rel="noopener">All releases</a></div>
-      <p class="m">Open this page on the Android phone and tap the button; allow “install unknown apps” once. For Google Play, upload <code>gem-erp.aab</code> from the same release.</p></div>`;
+    <div class="card"><h3>Android app</h3><p class="m">The Android app opens this same app full screen, with its own icon, notifications and fingerprint unlock. Improvements reach it by themselves; there is nothing to reinstall.</p>
+      <div class="bar"><a class="b1" style="text-decoration:none;padding:10px 16px;border-radius:12px" href="${e(apk)}">⬇ Download the Android app</a></div>
+      <p class="m">Open this page on the Android phone and tap the button; allow “install unknown apps” once. On iPhone: open the app in Safari, tap Share, then Add to Home Screen. On a computer: open it in Chrome or Edge and press Install in the address bar.</p></div>`;
   };
 
   /* ---------- start ---------- */
