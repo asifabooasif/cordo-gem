@@ -1,0 +1,72 @@
+/* Gem ERP :: css/mobile.css — phone-app look and feel (v4.6). Loaded after the theme files. */
+html{-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior-y:contain}
+@media(max-width:800px){
+  /* inputs at 16px so iPhone does not zoom in when typing */
+  input,select,textarea{font-size:16px!important}
+  button,.b1,select,input[type=checkbox],input[type=radio]{touch-action:manipulation}
+  button{min-height:40px}
+  .bar{gap:8px;flex-wrap:wrap}
+  .main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  .top{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+
+  /* bottom tab bar: frosted, with a raised Scan button in the middle */
+  .bn{height:calc(64px + env(safe-area-inset-bottom,0px));align-items:flex-start;backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);background:color-mix(in srgb,var(--s) 86%,transparent)!important}
+  .bn button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 6px;min-height:0;font-weight:600;font-size:10.5px;letter-spacing:.01em;transition:color .15s,transform .12s}
+  .bn button b{display:grid;place-items:center;height:26px;font-size:20px;line-height:1;position:relative}
+  .bn button.on b::after{content:"";position:absolute;inset:-3px -14px;border-radius:999px;background:var(--acs,rgba(99,102,241,.14));z-index:-1}
+  .bn button:active{transform:scale(.92)}
+  .bn .bn-scan{flex:0 0 76px;position:relative}
+  .bn .bn-scan b{width:56px;height:56px;margin-top:-26px;border-radius:50%;color:#fff;background:linear-gradient(135deg,var(--ac,#6366f1),#8b5cf6);box-shadow:0 8px 22px -6px color-mix(in srgb,var(--ac,#6366f1) 70%,transparent),0 0 0 5px var(--bg)}
+  .bn .bn-scan span{margin-top:2px}
+
+  /* dialogs become bottom sheets */
+  dialog#dlg{margin:auto 0 0!important;width:100%!important;max-width:100%!important;max-height:92vh;max-height:92dvh;border-radius:22px 22px 0 0!important;padding:8px 16px calc(16px + env(safe-area-inset-bottom,0px))!important;animation:sheetUp .26s cubic-bezier(.2,.9,.3,1);transition:transform .2s ease;overscroll-behavior:contain}
+  dialog#dlg .dlgbar{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom,0px));background:var(--s);margin:12px -16px calc(-16px - env(safe-area-inset-bottom,0px));padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--bd);display:flex;gap:8px;flex-wrap:wrap;z-index:2}
+  dialog#dlg .dlgbar button{flex:1 1 auto}
+  dialog#dlg .g{grid-template-columns:1fr!important}
+  .sheet-h{width:42px;height:5px;border-radius:9px;background:var(--bd);margin:2px auto 10px;opacity:.9;cursor:grab}
+  dialog#dlg::backdrop{background:rgba(5,6,20,.55);backdrop-filter:blur(2px)}
+
+  /* wide tables scroll sideways instead of squashing */
+  .card{overflow-x:auto}
+  table{font-size:13px}
+}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+
+/* pull to refresh */
+#ptr{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top,0px));z-index:70;width:40px;height:40px;margin-top:-50px;border-radius:50%;display:grid;place-items:center;background:var(--s);color:var(--ac,#6366f1);box-shadow:0 6px 20px -6px #0006;border:1px solid var(--bd);opacity:0;transform:translate(-50%,0);pointer-events:none;font-weight:700}
+#ptr.show{opacity:1}#ptr.go{background:var(--ac,#6366f1);color:#fff}
+#ptr.spin{opacity:1;transform:translate(-50%,70px)!important;animation:ptrspin .8s linear infinite}
+#ptr.spin span{display:none}#ptr.spin::after{content:"";width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent}
+@keyframes ptrspin{to{transform:translate(-50%,70px) rotate(360deg)}}
+
+/* install banner, offline banner */
+.mob-inst{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:65;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:16px;background:var(--s);border:1px solid var(--bd);box-shadow:0 14px 40px -12px #0008;animation:sheetUp .3s ease}
+.mob-inst img{width:40px;height:40px;border-radius:10px}.mob-inst div{flex:1;min-width:0}.mob-inst b{display:block;font-size:14px}.mob-inst small{color:var(--t3);font-size:12px}
+.mob-x{border:0;background:none;color:var(--t3);font-size:16px;min-height:0;padding:6px}
+.mob-net{position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));z-index:80;max-width:92vw;padding:8px 14px;border-radius:999px;background:#3b2f0b;color:#ffe9a8;font-size:12.5px;font-weight:600;box-shadow:0 8px 24px -8px #0008;text-align:center}
+.mob-net.ok{background:#0f3d24;color:#b8f5cf}
+
+/* scanner */
+.scanbox{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3;max-height:52vh;margin:0 auto}
+.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scanframe{position:absolute;inset:18% 12%;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.85)}
+.scanframe::after{content:"";position:absolute;left:6%;right:6%;top:50%;height:2px;background:#ff4d6d;box-shadow:0 0 12px #ff4d6d;animation:scanline 1.8s ease-in-out infinite}
+@keyframes scanline{0%,100%{top:15%}50%{top:85%}}
+
+/* Mobile App settings page */
+.mob-hero{display:flex;gap:14px;align-items:center}.mob-hero img{width:64px;height:64px;border-radius:16px;flex:none}
+label.mob-sw{display:flex!important;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}
+label.mob-sw:last-child{border-bottom:0}
+label.mob-sw span{flex:1}label.mob-sw small{display:block;font-weight:400}
+label.mob-sw input{position:absolute;opacity:0;width:1px!important;height:1px}
+label.mob-sw i{flex:none;width:46px;height:28px;border-radius:999px;background:var(--bd);position:relative;transition:background .2s}
+label.mob-sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0004;transition:transform .2s}
+label.mob-sw input:checked+i{background:var(--ac,#6366f1)}label.mob-sw input:checked+i::after{transform:translateX(18px)}
+label.mob-sw input:focus-visible+i{outline:2px solid var(--ac);outline-offset:2px}
+
+/* installed app: no text selection on chrome-like parts, feels native */
+html.is-app .bn,html.is-app .top,html.is-app .sb{-webkit-user-select:none;user-select:none}
+@media print{#ptr,.mob-inst,.mob-net,.sheet-h{display:none!important}}
+@media(prefers-reduced-motion:reduce){dialog#dlg{animation:none}.scanframe::after{animation:none}}
