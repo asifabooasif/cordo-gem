@@ -17,7 +17,7 @@ android {
         minSdk 21
         targetSdk 34
         versionCode vCode
-        versionName "4.6." + vCode
+        versionName (System.getenv('VERSION_NAME') ?: ("4.6." + vCode))
 
         resValue "string", "appName", "Gem ERP"
         resValue "string", "launchUrl", "https://" + twaHost + twaPath
