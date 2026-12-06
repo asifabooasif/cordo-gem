@@ -3,6 +3,21 @@
 Stock, purchases, sales, memo, cutting jobs, cash book, reports and now cloud sync for a gem business.
 Runs in the browser, works offline, installs on a phone. No build step.
 
+## Version 4.6: the mobile app
+
+- **Install on any phone** from the browser (Android: Install app; iPhone: Share → Add to Home Screen). A small banner offers it on phones.
+- **Android app** (APK for phones, AAB for Google Play) built by GitHub Actions from `android/` – a Trusted Web Activity that always shows the latest website version. See `android/README.md`.
+- **Phone-first navigation**: bottom tab bar with a raised **Scan** button, swipe from the left edge for the menu, pull down to refresh, forms open as **bottom sheets** you can swipe down, and the phone's **Back** button closes the sheet or menu first.
+- **Fingerprint / face unlock** on top of the PIN screen lock.
+- **Notifications** for cheques to deposit or due, memos due back, promised payments and tasks – also in the background on the installed Android app – and an **app icon badge**.
+- **Camera scanning** of stone labels from anywhere (Android and iPhone), torch button, screen kept on while scanning.
+- **Share** invoices and stones (with the photo) through the phone's share sheet; vibration on taps; offline banner; home-screen shortcuts (Scan, New sale, Add expense, Cheques).
+- Settings: **System → Mobile App**.
+
+## Version 4.5: Delete Data
+
+- System → Delete Data clears test or demo records by category, here and in Firestore.
+
 ## Version 4.4: pay by our cheque or a customer's cheque, everywhere; cheque books; Drive connection fixed
 
 - **One payment method everywhere money goes out** (supplier payment on a purchase or cutting job, lot Pay supplier, Payment voucher F5, company expenses, expenses linked to a purchase, investor payouts, partner payments, and the Buy lot / single form): **Cash / bank transfer**, **Our cheque** (drawn on one of our bank accounts; the next leaf of its cheque book is filled in; post-dated allowed) or **Customer cheque in hand** (tick one or more received cheques to pass on).

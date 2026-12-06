@@ -77,4 +77,4 @@ Each new upload needs a higher version code: the workflow uses the run number, s
 ## Building by hand (optional)
 
 Install Android Studio, open the `android/` folder, set `twaHost`, `twaPath` and `appId` in `gradle.properties`,
-run `python tools/android-icons.py` once (needs Pillow) to make the icons, then *Build → Generate Signed App Bundle / APK*.
+then *Build → Generate Signed App Bundle / APK*.

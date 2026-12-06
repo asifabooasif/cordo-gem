@@ -313,5 +313,3 @@ const Mob = (function () {
 })();
 window.Mob = Mob;
 NAV.push(['mobile', 'Mobile App']);
-/* show it in the System menu, after File Storage */
-try { const g = GROUPS.find(x => x.id === 'system'); if (g && !g.p.includes('mobile')) g.p.splice(Math.max(0, g.p.indexOf('storage') + 1), 0, 'mobile'); PD.mobile = 'Install the app, notifications, fingerprint unlock, scanning, Android APK'; } catch (x) { }
