@@ -9,10 +9,15 @@ const Vch = (function () {
   const grouped = (Jx, list, sel) => { const m = {}; list.forEach(l => (m[B.pathName(Jx, l.group)] = m[B.pathName(Jx, l.group)] || []).push(l)); return Object.keys(m).map(g => `<optgroup label="${e(g)}">${m[g].map(l => `<option value="${e(l.id)}" ${l.id === sel ? 'selected' : ''}>${e(l.name)}</option>`).join('')}</optgroup>`).join(''); };
   const docsFor = (kind, party) => (kind === 'In' ? D.sales.filter(x => x.party === party) : [...D.purchases, ...D.jobs].filter(x => x.party === party)).map(x => ({ x, due: A.r2((x.items ? A.saleTotal(x) : x.cost) - (x.paid || 0)) })).filter(o => o.due > 0.004).sort((a, b) => a.x.date < b.x.date ? -1 : a.x.date > b.x.date ? 1 : 0);
   const docName = x => x.no || ('Purchase ' + ((S(x.stone) || {}).code || ''));
+  /* what is still owed from the opening balance (or other amounts not tied to an invoice or bill), in the direction of this voucher */
+  const olderDue = (kind, party) => { const k = D.parties.find(p => p.id === party); if (!k || typeof PBal != 'object') return 0; const cust = k.type === 'Customer'; if ((kind === 'In') !== cust) return 0; return Math.max(0, A.r2(PBal.of(party).older)); };
 
   /* pay or receive against a party: settles oldest documents first, any extra stays on account */
   function settle(kind, party, amt, acct, date, desc) {
     const vg = uid(), vno = GemAcct.stamp(D, kind, desc).vno; let rest = A.r2(amt);
+    /* the opening / earlier balance is the oldest amount, so it is settled first */
+    const old = olderDue(kind, party);
+    if (old > 0.004 && rest > 0) { const p = Math.min(old, rest); cb(kind, acct, desc + ' – opening balance', p, date, party, { vgrp: vg, vno }); rest = A.r2(rest - p); }
     docsFor(kind, party).forEach(o => { if (rest <= 0) return; const p = Math.min(o.due, rest); o.x.paid = A.r2((o.x.paid || 0) + p); rest = A.r2(rest - p); cb(kind, acct, desc + ' – ' + docName(o.x), p, date, o.x.id, { vgrp: vg, vno, settles: o.x.id }); });
     if (rest > 0) cb(kind, acct, desc + ' (on account)', rest, date, party, { vgrp: vg, vno });
     return vno;
@@ -40,9 +45,10 @@ const Vch = (function () {
         if (L.party) {
           const k = D.parties.find(p => p.id === L.party) || {}, docs = docsFor(In ? 'In' : 'Out', L.party);
           if ((In && k.type === 'Customer') || (!In && (k.type === 'Supplier' || k.type === 'Cutter'))) {
-            let rest = amt; const used = [];
+            let rest = amt; const used = [], old = olderDue(In ? 'In' : 'Out', L.party);
+            if (old > 0.004) { const p = Math.min(old, rest); used.push('opening balance ' + dr(p) + (p < old ? ' (part)' : ' (paid in full)')); rest = A.r2(rest - p); }
             docs.forEach(o => { if (rest <= 0) return; const p = Math.min(o.due, rest); used.push(docName(o.x) + ' ' + dr(p) + (p < o.due ? ' (part)' : ' (paid in full)')); rest = A.r2(rest - p); });
-            h += `<p class="m" style="margin-top:8px">${docs.length ? 'Open ' + (In ? 'invoices' : 'purchases and jobs') + ': ' + dr(docs.reduce((s, o) => s + o.due, 0)) + '. ' : 'Nothing outstanding. '}${used.length ? 'This settles: ' + e(used.join('; ')) + '.' : ''}${rest > 0 ? ' ' + dr(rest) + ' is kept on account (' + (In ? 'advance from the customer' : 'advance paid') + ').' : ''}</p>`;
+            h += `<p class="m" style="margin-top:8px">${old > 0.004 ? 'Opening balance due: ' + dr(old) + '. ' : ''}${docs.length ? 'Open ' + (In ? 'invoices' : 'purchases and jobs') + ': ' + dr(docs.reduce((s, o) => s + o.due, 0)) + '. ' : old > 0.004 ? '' : 'Nothing outstanding. '}${used.length ? 'This settles: ' + e(used.join('; ')) + '.' : ''}${rest > 0 ? ' ' + dr(rest) + ' is kept on account (' + (In ? 'advance from the customer' : 'advance paid') + ').' : ''}</p>`;
           }
         }
         if (In && g('vmode').value && L.party) { const hand = D.chq.filter(k => k.party === L.party && k.type === (In ? 'Received' : 'Issued') && k.status === 'Pending'); h += `<p class="m" style="margin-top:8px">By cheque the entry is: Dr ${In ? 'Cheques in hand' : e(L.name)}, Cr ${In ? e(L.name) : 'Cheques issued (PDC)'}. The bank moves only when you clear the cheque.${hand.length ? ' Cheques already ' + (In ? 'in hand' : 'issued') + ': ' + hand.map(k => e(k.no) + ' ' + dr(k.amt) + ' (' + k.date + ')').join(', ') + '.' : ''}</p>`; }
@@ -112,6 +118,6 @@ const Vch = (function () {
     if (m) { ev.preventDefault(); try { m(); } catch (x) { toast('Could not open that voucher.'); } }
   });
   function contra() { xferForm(); }
-  return { menu, payment: () => cashVoucher('Out'), receipt: () => cashVoucher('In'), cashVoucher, contra, journal, settle, docsFor, jsum: () => { } };
+  return { menu, payment: () => cashVoucher('Out'), receipt: () => cashVoucher('In'), cashVoucher, olderDue, contra, journal, settle, docsFor, jsum: () => { } };
 })();
 window.Vch = Vch;

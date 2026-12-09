@@ -45,6 +45,9 @@ function chqPreview(c) {
   let left = c.amt; const lines = [];
   const seen = {}; (c.links || []).forEach(l => { const d = (D[l.kind] || []).find(x => x.id === l.id); if (!d || left <= 0) return; const p = Math.min(docDue(d), l.amt, left); if (p > 0) { lines.push(docName2(d) + ' ' + rs(p)); seen[d.id] = p; left -= p; } });
   chqDocsOf(c.party, c.type).forEach(d => { if (left <= 0) return; const due = docDue(d) - (seen[d.id] || 0), p = Math.min(due, left); if (p > 0) { lines.push(docName2(d) + ' ' + rs(p)); left -= p; } });
+  /* whatever is left first clears the opening / earlier balance, and only then becomes an advance */
+  const pk = (D.parties || []).find(x => x.id === c.party), old = pk && typeof PBal == 'object' && ((c.type === 'Received') === (pk.type === 'Customer')) ? Math.max(0, PBal.of(c.party).older) : 0;
+  if (left > 0.004 && old > 0.004) { const p = Math.min(old, left); lines.push('opening balance ' + rs(p)); left -= p; }
   return lines.join('; ') + (left > 0.004 ? (lines.length ? '; ' : '') + rs(left) + ' stays on account (' + (c.type === 'Received' ? 'customer advance' : 'advance paid') + ')' : '');
 }
 

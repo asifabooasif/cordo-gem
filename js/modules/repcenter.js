@@ -137,7 +137,8 @@ const RC = (function () {
     const p = per(), Jx = Books.J(), o = pos(Jx, p.to), c = ageTable(partyAge('Customer', p.to), 'Customers', true);
     const sup = partyAge('Supplier', p.to).filter(x => x.bal < 0);
     const other = [['Cheques in hand (received, not yet banked)', o.pdc, 'cheques'], ['Advances and deposits paid', o.adv, ''], ['Advances paid to suppliers', r2(-sup.reduce((a, x) => a + x.bal, 0)), '']].filter(x => Math.abs(x[1]) >= .005);
-    const h = kp([['Customers owe you', f0(c.total)], ['Over 90 days', f0(c.over), c.over > 0 ? 'bad' : ''], ['Cheques in hand', f0(o.pdc), '', "location.hash='cheques'"], ['Total receivable', f0(r2(c.total + other.reduce((a, x) => a + x[1], 0)))]])
+    const cPos = r2(partyAge('Customer', p.to).reduce((a, x) => a + Math.max(0, x.bal), 0)), cAdv = r2(c.total - cPos);
+    const h = kp([['Customers owe you', f0(cPos)], ['Over 90 days', f0(c.over), c.over > 0 ? 'bad' : ''], ['Cheques in hand', f0(o.pdc), '', "location.hash='cheques'"], ['Total receivable', f0(r2(cPos + other.reduce((a, x) => a + x[1], 0)))]]) + (cAdv < -0.004 ? `<p class="m">Customers have also paid ${f0(-cAdv)} in advance (shown with a minus sign below).</p>` : '')
       + c.h + (other.length ? card('Other amounts due to you', T(['Item', '#Rs'], other.map(x => tr([x[2] ? `<a href="#${x[2]}">${x[0]}</a>` : x[0], x[1]])))) : '');
     return { h, x: [...c.x, [], ['Other'], ...other.map(x => [x[0], x[1]])], asat: true };
   }

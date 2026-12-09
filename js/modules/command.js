@@ -7,18 +7,18 @@ const A=x=>x||[],mk=n=>{const t=new Date(new Date().getFullYear(),new Date().get
 const pct=(a,b)=>b>0?Math.round((a-b)/b*100):null;
 function delta(a,b){const p=pct(a,b);if(p===null)return'<span class="dl flat">new</span>';return`<span class="dl ${p>=0?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p)}%</span>`}
 function greet(){const h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening',em=(window.Me&&Me.email)||'',nm=em?em.split('@')[0].replace(/[._]/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).split(' ')[0]:'';return g+(nm?', '+e(nm):'')}
-function ageing(){const b=[0,0,0,0],t=Date.now();A(D.sales).forEach(s=>{const o=saleTotal(s)-(s.paid||0);if(o<=0)return;const d=(t-new Date(s.date))/864e5;b[d<=30?0:d<=60?1:d<=90?2:3]+=o});return b}
+/* what customers owe, by age: each customer's ledger balance (opening balance included) is spread over their newest unpaid invoices; anything older counts as over 90 days */function ageing(){const b=[0,0,0,0],t=Date.now();PBal.customers().forEach(x=>{let left=x.owe;if(left<=0)return;A(D.sales).filter(s=>s.party===x.p.id&&saleTotal(s)-(s.paid||0)>0).sort((a,c)=>a.date<c.date?1:-1).forEach(s=>{if(left<=0)return;const o=Math.min(left,saleTotal(s)-(s.paid||0)),d=(t-new Date(s.date))/864e5;b[d<=30?0:d<=60?1:d<=90?2:3]+=o;left-=o});if(left>0)b[3]+=left});return b}
 pages.dashboard=function(){
   const staff=role()==='staff',L=A(D.stones).filter(s=>['In stock','Memo'].includes(s.status)),val=L.reduce((a,s)=>a+(s.price||s.cost||0),0),cts=L.reduce((a,s)=>a+(s.carats||0),0),by={};
   L.forEach(s=>by[s.type]=(by[s.type]||0)+(s.price||s.cost||0));const en=Object.entries(by).sort((a,b)=>b[1]-a[1]),top=en[0],gc=window.GC||{};
   const ms=[];for(let i=11;i>=0;i--)ms.push(mk(i));
   const M=ms.map(m=>{const ss=A(D.sales).filter(s=>s.date.startsWith(m));return{m,r:ss.reduce((a,s)=>a+saleTotal(s),0),p:ss.reduce((a,s)=>a+saleTotal(s)-saleCost(s),0),n:ss.length}});
-  const cur=M[11],prev=M[10],cash=Object.values(bals()).reduce((a,v)=>a+v,0),rec=A(D.sales).reduce((a,s)=>a+saleTotal(s)-s.paid,0),pay=[...A(D.purchases),...A(D.jobs)].reduce((a,p)=>a+p.cost-p.paid,0);
+  const cur=M[11],prev=M[10],cash=Object.values(bals()).reduce((a,v)=>a+v,0),rec=PBal.recv(),pay=PBal.pay();
   const al=(()=>{try{return alerts()}catch(x){return[]}})(),G=window.Guardian&&Guardian.last,T=+D.target||0,pc=T?Math.min(100,cur.r/T*100):0;
   const kp=[['Sales this month',cur.r,delta(cur.r,prev.r),M.slice(-6).map(x=>x.r),'var(--ac)']];
   if(!staff){kp.push(['Gross profit',cur.p,delta(cur.p,prev.p),M.slice(-6).map(x=>x.p),'var(--g)'],['Cash + bank',cash,'<span class="dl flat">all accounts</span>',null,'var(--ac2,#b779ff)'])}
-  kp.push(['Customers owe',rec,`<span class="dl flat">${A(D.sales).filter(s=>saleTotal(s)-s.paid>0).length} invoices</span>`,null,'var(--am,#e9a23b)']);
-  if(!staff)kp.push(['You owe suppliers',pay,'<span class="dl flat">purchases + jobs</span>',null,'var(--r)']);
+  kp.push(['Customers owe',rec,`<span class="dl flat">${PBal.customers().filter(x=>x.owe>0.5).length} customers</span>`,null,'var(--am,#e9a23b)']);
+  if(!staff)kp.push(['You owe suppliers',pay,'<span class="dl flat">incl. opening balances</span>',null,'var(--r)']);
   kp.push(['Invoices this month',cur.n,delta(cur.n,prev.n),M.slice(-6).map(x=>x.n),'#2bb6c9']);
   const ag=ageing(),agm=Math.max(1,...ag),AG=['0–30 days','31–60','61–90','Over 90'];
   const accts=Object.entries(bals()),acm=Math.max(1,...accts.map(x=>Math.abs(x[1])));

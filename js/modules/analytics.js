@@ -17,7 +17,7 @@ function anData(){
     grp=(fn)=>{const o={};lines.forEach(l=>{const k=fn(l);const v=o[k]=o[k]||{n:0,c:0,r:0,p:0};v.n++;v.c+=l.z.carats||0;v.r+=l.net;v.p+=l.pf});return Object.entries(o).sort((a,b)=>b[1].p-a[1].p)};
   return{f,t,ss,lines,rev,cogs,gp:rev-cogs,exp,psh,net:rev-cogs-exp-psh,cust:grp(l=>l.s.party),supp:grp(l=>l.z.supplier||'-'),type:grp(l=>l.z.type||'-'),
     carats:lines.reduce((a,l)=>a+(l.z.carats||0),0),avgDays:lines.length?Math.round(lines.reduce((a,l)=>a+l.days,0)/lines.length):0,
-    recv:D.sales.reduce((a,s)=>a+saleTotal(s)-s.paid,0)}}
+    recv:PBal.recv()}}
 const mgn=(p,r)=>r?(p/r*100).toFixed(1)+'%':'-';
 pages.analytics=function(){
   const a=anData(),ms=[];
