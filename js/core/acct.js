@@ -395,16 +395,20 @@
     const due = {}, add2 = (p, v) => due[p] = (due[p] || 0) + v;
     (D.sales || []).forEach(s => add2(s.party, saleTotal(s) - (s.paid || 0)));
     (D.purchases || []).forEach(p => add2(p.party, -(p.cost - p.paid))); (D.jobs || []).forEach(j => add2(j.party, -(j.cost - j.paid)));
+    /* amounts not tied to an invoice or bill: opening balances, on-account receipts and payments, and journals on the party */
+    const pid = {}; (D.parties || []).forEach(p => { pid[p.id] = p; const o = +p.ob || 0; if (o) add2(p.id, (p.obt || (p.type === 'Customer' ? 'Dr' : 'Cr')) === 'Dr' ? o : -o); });
+    (D.cash || []).forEach(c => { if (pid[c.ref]) add2(c.ref, c.type === 'In' ? -c.amt : c.amt); });
+    J.vouchers.forEach(v => { if (v.type !== 'Journal') return; v.lines.forEach(x => { if (x.l && x.l.slice(0, 2) === 'p:' && pid[x.l.slice(2)]) add2(x.l.slice(2), x.dr - x.cr); }); });
     const dItems = [], cItems = [];
     let ledDeb = 0, docDeb = 0, ledCr = 0, docCr = 0;
     (D.parties || []).forEach(p => {
       const l = J.LM['p:' + p.id]; if (!l) return;
       const b = (M[l.id] || { bal: 0 }).bal, dd = due[p.id] || 0;
-      if (p.type === 'Customer') { ledDeb += b; docDeb += dd; if (Math.abs(b - dd) > tol) dItems.push(p.name + ': ledger ' + r2(b) + ', invoices ' + r2(dd) + ' (journals, opening balance or on-account amounts)'); }
-      if (p.type === 'Supplier' || p.type === 'Cutter') { ledCr += -b; docCr += -dd; if (Math.abs(-b + dd) > tol) cItems.push(p.name + ': ledger owes ' + r2(-b) + ', purchases/jobs ' + r2(-dd) + ' (journals, opening balance or on-account amounts)'); }
+      if (p.type === 'Customer') { ledDeb += b; docDeb += dd; if (Math.abs(b - dd) > tol) dItems.push(p.name + ': ledger ' + r2(b) + ', invoices + opening + on-account ' + r2(dd)); }
+      if (p.type === 'Supplier' || p.type === 'Cutter') { ledCr += -b; docCr += -dd; if (Math.abs(-b + dd) > tol) cItems.push(p.name + ': ledger owes ' + r2(-b) + ', purchases/jobs + opening + on-account ' + r2(-dd)); }
     });
-    add('Sundry Debtors ledgers = what invoices say customers owe', r2(docDeb), r2(ledDeb), { warn: true, items: dItems, hint: 'A difference means receipts, journals or opening balances on a customer that are not attached to an invoice.' });
-    add('Sundry Creditors ledgers = what purchases and cutting jobs say you owe', r2(docCr), r2(ledCr), { warn: true, items: cItems, hint: 'A difference means payments, journals or opening balances on a supplier that are not attached to a purchase.' });
+    add('Sundry Debtors ledgers = invoices + opening balances + on-account', r2(docDeb), r2(ledDeb), { warn: true, items: dItems, hint: 'A difference means a cheque or entry on the customer that is not attached to an invoice. Open the customer’s ledger to see it.' });
+    add('Sundry Creditors ledgers = purchases and jobs + opening balances + on-account', r2(docCr), r2(ledCr), { warn: true, items: cItems, hint: 'A difference means a cheque or entry on the supplier that is not attached to a purchase. Open the supplier’s ledger to see it.' });
     const own = ['In stock', 'Memo', 'Cutting'], phys = r2(sum((D.stones || []).filter(z => own.includes(z.status)), z => z.cost || 0));
     add('Stock-in-hand ledger = cost of stones you own', phys, (M.stock || { bal: 0 }).bal, { warn: true, hint: 'If you edit a stone’s cost after it was bought or sold, the stock list and the ledger will differ by that amount.' });
     const sus = (M.susp || { bal: 0 }).bal;
