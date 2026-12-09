@@ -1,13 +1,212 @@
-/* App-shell cache so the system opens without internet. Data offline is handled by Firestore / IndexedDB. */
-const V = 'lfe-v3.12.2', FILES = ['./', 'index.html', 'css/app.css', 'manifest.json', 'icons/icon.svg', 'js/core/util.js', 'js/core/store.js', 'js/core/ledger.js', 'js/core/tx.js', 'js/core/costing.js', 'js/core/ui.js', 'js/core/preview.js', 'js/core/main.js', 'js/modules/loginfx.js', 'js/modules/masters.js', 'js/modules/inventory.js', 'js/modules/sales.js', 'js/modules/purchases.js', 'js/modules/production.js', 'js/modules/payroll.js', 'js/modules/calendar.js', 'js/modules/banking.js', 'js/modules/chequedesk.js', 'js/modules/fixedcosts.js', 'js/modules/fixedpay.js', 'js/modules/accounting.js', 'js/modules/opening.js', 'js/modules/openingx.js', 'js/modules/reports.js', 'js/modules/reports2.js', 'js/modules/dashboard.js', 'js/modules/system.js', 'js/modules/extras.js', 'js/modules/rates.js', 'js/modules/process.js', 'js/modules/workspace.js', 'js/modules/guide.js', 'js/modules/assistant.js', 'js/modules/mobileapp.js', 'js/modules/sheets.js', 'js/modules/productivity.js', 'js/modules/finder.js', 'js/modules/jobfile.js', 'js/modules/pictures.js', 'js/modules/company.js', 'js/modules/jobplan.js', 'js/modules/assets.js', 'js/modules/jobarts.js', 'js/modules/misc.js', 'js/modules/assistant2.js', 'js/modules/prodstats.js', 'js/modules/labels2.js', 'js/modules/petty.js', 'js/modules/livecheck.js', 'js/modules/tender.js', 'js/modules/docflow.js', 'js/modules/codes.js', 'js/modules/share.js', 'js/modules/party360.js', 'js/modules/jobplus.js', 'js/modules/jobreports.js', 'js/modules/docview.js', 'js/modules/agent3.js', 'js/modules/rcenter.js', 'js/modules/usage.js', 'js/modules/security.js', 'js/modules/cordo.js', 'js/modules/nav.js'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k))))); self.clients.claim(); });
-/* cache first (opens instantly, even on a slow line) and refresh the copy in the background.
-   A new version (new V) is downloaded completely at install; the page then offers to reload. */
+/* Gem ERP service worker.
+   Makes the app open offline. VERSION and ASSETS are rewritten by tools/stamp-sw.js,
+   so every change to a file gives a new cache and users get the update banner. */
+const VERSION = 'gem-erp-d12226ae1f';
+/* ASSETS:BEGIN */
+const ASSETS = [
+  './',
+  'css/base.css',
+  'css/books.css',
+  'css/documents.css',
+  'css/fonts.css',
+  'css/mobile.css',
+  'css/nova.css',
+  'css/overrides.css',
+  'css/people.css',
+  'css/print.css',
+  'css/quickadd.css',
+  'css/screens.css',
+  'css/themes.css',
+  'icons/apple-touch-icon.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon.svg',
+  'icons/maskable-512.png',
+  'index.html',
+  'js/core/access.js',
+  'js/core/acct.js',
+  'js/core/audit.js',
+  'js/core/boot.js',
+  'js/core/brand.js',
+  'js/core/calc.js',
+  'js/core/charts.js',
+  'js/core/constants.js',
+  'js/core/data.js',
+  'js/core/firebase-config.js',
+  'js/core/guard.js',
+  'js/core/icons.js',
+  'js/core/illus.js',
+  'js/core/loader.js',
+  'js/core/pbal.js',
+  'js/core/pwa.js',
+  'js/core/router.js',
+  'js/core/store.js',
+  'js/core/syncutil.js',
+  'js/core/ui.js',
+  'js/core/utils.js',
+  'js/core/viz.js',
+  'js/core/xlsx.js',
+  'js/modules/activity.js',
+  'js/modules/ageing.js',
+  'js/modules/alerts.js',
+  'js/modules/analytics.js',
+  'js/modules/approvals.js',
+  'js/modules/audit.js',
+  'js/modules/backup.js',
+  'js/modules/bankrec.js',
+  'js/modules/banks.js',
+  'js/modules/books.js',
+  'js/modules/cash.js',
+  'js/modules/cashcount.js',
+  'js/modules/cheques.js',
+  'js/modules/cleardata.js',
+  'js/modules/closing.js',
+  'js/modules/cloud.js',
+  'js/modules/coach.js',
+  'js/modules/collections.js',
+  'js/modules/command.js',
+  'js/modules/company.js',
+  'js/modules/custody.js',
+  'js/modules/customers.js',
+  'js/modules/daily.js',
+  'js/modules/dashboard.js',
+  'js/modules/datacheck.js',
+  'js/modules/docs.js',
+  'js/modules/drive.js',
+  'js/modules/entryguard.js',
+  'js/modules/expenses.js',
+  'js/modules/exportdocs.js',
+  'js/modules/favs.js',
+  'js/modules/financial.js',
+  'js/modules/finder.js',
+  'js/modules/gems.js',
+  'js/modules/guardian.js',
+  'js/modules/guide.js',
+  'js/modules/importer.js',
+  'js/modules/insights.js',
+  'js/modules/insurance.js',
+  'js/modules/jobs.js',
+  'js/modules/live.js',
+  'js/modules/lock.js',
+  'js/modules/looks.js',
+  'js/modules/lots.js',
+  'js/modules/memo.js',
+  'js/modules/menu.js',
+  'js/modules/mobile.js',
+  'js/modules/parties.js',
+  'js/modules/partners.js',
+  'js/modules/paycal.js',
+  'js/modules/paymethod.js',
+  'js/modules/people.js',
+  'js/modules/period.js',
+  'js/modules/pick.js',
+  'js/modules/pricing.js',
+  'js/modules/profile.js',
+  'js/modules/proof.js',
+  'js/modules/purchases.js',
+  'js/modules/quality.js',
+  'js/modules/quickadd.js',
+  'js/modules/quotes.js',
+  'js/modules/receipts.js',
+  'js/modules/recurring.js',
+  'js/modules/reminders.js',
+  'js/modules/repcenter.js',
+  'js/modules/reports.js',
+  'js/modules/requests.js',
+  'js/modules/sales.js',
+  'js/modules/salesteam.js',
+  'js/modules/search.js',
+  'js/modules/start.js',
+  'js/modules/stock.js',
+  'js/modules/stocktake.js',
+  'js/modules/suppliers.js',
+  'js/modules/system.js',
+  'js/modules/tabs.js',
+  'js/modules/tasks.js',
+  'js/modules/trends.js',
+  'js/modules/vouchers.js',
+  'manifest.webmanifest'
+];
+/* ASSETS:END */
+const RUNTIME = 'gem-erp-runtime';
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== RUNTIME && k !== 'gem-digest').map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('message', e => {
+  if (e.data === 'SKIP_WAITING') self.skipWaiting();
+});
+
+/* notifications: tapping one opens the app on the right page */
+self.addEventListener('notificationclick', e => {
+  e.notification.close(); const go = (e.notification.data && e.notification.data.url) || '';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => {
+    const w = L.find(c => c.url.startsWith(self.registration.scope));
+    if (w) { w.postMessage({ go }); return w.focus(); }
+    return self.clients.openWindow(self.registration.scope + (go ? go : ''));
+  }));
+});
+/* background check (installed app on Android): the app leaves a list of what falls due; show anything due today
+   that was not shown yet. Nothing leaves the phone. */
+async function dueCheck() {
+  const c = await caches.open('gem-digest'), r = await c.match('/__digest'); if (!r) return;
+  const d = await r.json(), n = new Date(), t = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+  const sr = await c.match('/__shown'), shown = sr ? await sr.json() : {}; Object.keys(shown).forEach(k => { if (shown[k] < t) delete shown[k]; });
+  const todo = (d.items || []).filter(x => x.date <= t && !shown[x.id]); if (!todo.length) return;
+  if (todo.length > 4) await self.registration.showNotification(todo.length + ' things need you today', { body: todo.slice(0, 4).map(x => x.t).join('\n'), icon: 'icons/icon-192.png', tag: 'gem-sum', data: { url: '#alerts' } });
+  else for (const x of todo) await self.registration.showNotification(x.t, { body: x.b, icon: 'icons/icon-192.png', tag: x.id, data: { url: x.u } });
+  todo.forEach(x => shown[x.id] = t); await c.put('/__shown', new Response(JSON.stringify(shown)));
+  try { if (self.navigator.setAppBadge) self.navigator.setAppBadge(todo.length); } catch (x) { }
+}
+self.addEventListener('periodicsync', e => { if (e.tag === 'gem-due') e.waitUntil(dueCheck()); });
+
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(caches.open(V).then(c => c.match(e.request, { ignoreSearch: true }).then(hit => {
-    const net = fetch(e.request).then(r => { if (r && r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit);
-    return hit || net;
-  })));
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // Pages: try the network first, fall back to the saved copy when offline.
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req).catch(() => caches.match('index.html'))
+    );
+    return;
+  }
+
+  // Our own files: saved copy first, refreshed quietly in the background.
+  if (url.origin === location.origin) {
+    e.respondWith(
+      caches.match(req).then(hit => {
+        const net = fetch(req).then(res => {
+          if (res.ok) caches.open(VERSION).then(c => c.put(req, res.clone()));
+          return res;
+        }).catch(() => hit);
+        return hit || net;
+      })
+    );
+    return;
+  }
+
+  // Outside files: only the Firebase library and fonts are kept offline. Google sign-in, Google Drive, Firestore and
+  // every other API call go straight to the network untouched (caching them broke the Drive connection: stale folder
+  // look-ups, stale token checks and long-poll channels served from the cache).
+  const keep = (/^(fonts\.gstatic\.com|fonts\.googleapis\.com)$/.test(url.hostname)) || (url.hostname === 'www.gstatic.com' && /^\/firebasejs\//.test(url.pathname)) || (url.hostname === 'cdn.jsdelivr.net' && /^\/npm\/@zxing\//.test(url.pathname));
+  if (!keep) return;
+  e.respondWith(
+    caches.open(RUNTIME).then(c =>
+      c.match(req).then(hit => hit || fetch(req).then(res => {
+        if (res.ok || res.type === 'opaque') c.put(req, res.clone());
+        return res;
+      }).catch(() => hit))
+    )
+  );
 });
