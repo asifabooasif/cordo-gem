@@ -23,7 +23,7 @@ function buyForm() {
   d.innerHTML = `<h3>Buy stones</h3>
   <div class="g"><label>Buying as<select id="bk" class="nopick"><option value="lot">Lot (several categories bought together)</option><option value="single">Single stone</option></select></label><label>Supplier<select id="bs">${opts(pOpts('Supplier'))}</select></label><label>Date<input id="bd" type="date" value="${today()}"></label><label id="bnl">Lot reference (optional note)<input id="bn" placeholder="e.g. Ratnapura rough, 2 bags"></label></div>
   <h4 style="margin:12px 0 4px" id="bh">Categories in this lot</h4>
-  <div style="overflow:auto"><table id="bt"><tr><th>Category (gem type)</th><th>Shape</th><th class="r">Carats</th><th class="r">Rate per ct (Rs)</th><th class="r">Amount (Rs)</th><th class="r">Sell price / ct</th><th></th></tr></table></div>
+  <div style="overflow:auto"><table id="bt"><tr><th>Category (gem type)</th><th>Shape</th><th class="r">Carats</th><th class="r">Pieces</th><th class="r">Rate per ct (Rs)</th><th class="r">Amount (Rs)</th><th class="r">Sell price / ct</th><th></th></tr></table></div>
   <div class="bar"><button class="sm" id="badd">+ Add category</button><span id="btot" class="m" style="margin-left:auto"></span></div>
   <div class="g" id="bsingle" style="display:none">${SF.filter(f => f.custom && f.buy).map(f => `<label>${e(f.l)}${f.o ? `<select data-xf="${f.k}" class="nopick">${f.o.map(o => `<option>${e(o)}</option>`).join('')}</select>` : `<input data-xf="${f.k}" type="${f.t || 'text'}">`}</label>`).join('')}<label>Colour<input id="bcol"></label><label>Origin<input id="bor"></label><label>Treatment<select id="btr">${opts(TREAT)}</select></label><label>Certificate no.<input id="bce"></label><label>Selling price total (Rs)<input id="bsp" type="number" step="any"></label></div>
   <h4 style="margin:14px 0 4px">Paid from (company accounts)</h4>
@@ -38,12 +38,12 @@ function buyForm() {
   <div class="dlgbar"><button onclick="dlg.close()">Cancel</button><button class="b1" id="ok">Save purchase</button></div>`;
   const q = (s, r) => (r || d).querySelector(s), qa = (s, r) => [...(r || d).querySelectorAll(s)], num = el => +(el && el.value) || 0;
   const typeSel = () => `<select class="ln-t">${opts(TYPES)}</select>`, shapeSel = def => `<select class="ln-s">${opts(SHAPES, def)}</select>`;
-  function addLine() { const single = q('#bk').value === 'single'; q('#bt').insertAdjacentHTML('beforeend', `<tr class="lotrow ln"><td>${typeSel()}</td><td>${shapeSel(single ? 'Oval' : 'Parcel')}</td><td><input class="ln-c" type="number" step="any"></td><td><input class="ln-r" type="number" step="any"></td><td><input class="ln-a" type="number" step="any"></td><td><input class="ln-p" type="number" step="any"></td><td>${single ? '' : '<button class="sm ln-x" type="button">✕</button>'}</td></tr>`); }
+  function addLine() { const single = q('#bk').value === 'single'; q('#bt').insertAdjacentHTML('beforeend', `<tr class="lotrow ln"><td>${typeSel()}</td><td>${shapeSel(single ? 'Oval' : 'Parcel')}</td><td><input class="ln-c" type="number" step="any"></td><td><input class="ln-p" type="number" step="1" min="0" placeholder="pcs"></td><td><input class="ln-r" type="number" step="any"></td><td><input class="ln-a" type="number" step="any"></td><td><input class="ln-p" type="number" step="any"></td><td>${single ? '' : '<button class="sm ln-x" type="button">✕</button>'}</td></tr>`); }
   function addPay() { q('#bp').insertAdjacentHTML('beforeend', `<tr class="lotrow py"><td><select class="py-a">${opts(accs)}</select></td><td><input class="py-m" type="number" step="any"></td><td><input class="py-n"></td><td><button class="sm py-x" type="button">✕</button></td></tr>`); }
   function addInv() { if (!invs.length) return alert('Add an investor first (Investors → + Add investor).'); q('#bi').insertAdjacentHTML('beforeend', `<tr class="lotrow iv"><td><select class="iv-p">${opts(invs)}</select></td><td><input class="iv-m" type="number" step="any"></td><td><input class="iv-s" type="number" step="any" placeholder="auto"></td><td><select class="iv-h nopick"><option value="direct">Investor paid the supplier directly</option><option value="bank">Investor gave me the money (into an account)</option></select></td><td><select class="iv-a nopick">${opts(accs)}</select></td><td><button class="sm iv-x" type="button">✕</button></td></tr>`); }
   function read() {
     const single = q('#bk').value === 'single';
-    const lines = qa('tr.ln').map(r => { let c = num(q('.ln-c', r)), rate = num(q('.ln-r', r)), a = num(q('.ln-a', r)); if (!a && c && rate) a = r2x(c * rate); return { type: q('.ln-t', r).value, shape: q('.ln-s', r).value, carats: c, rate: rate || (c && a ? r2x(a / c) : 0), amt: r2x(a), sp: num(q('.ln-p', r)) }; });
+    const lines = qa('tr.ln').map(r => { let c = num(q('.ln-c', r)), rate = num(q('.ln-r', r)), a = num(q('.ln-a', r)); if (!a && c && rate) a = r2x(c * rate); return { type: q('.ln-t', r).value, shape: q('.ln-s', r).value, carats: c, pcs: Math.max(0, Math.round(num(q('.ln-p', r)))), rate: rate || (c && a ? r2x(a / c) : 0), amt: r2x(a), sp: num(q('.ln-p', r)) }; });
     const C = r2x(lines.reduce((a, x) => a + x.amt, 0));
     const pays = qa('tr.py').map(r => ({ acct: q('.py-a', r).value, amt: r2x(num(q('.py-m', r))), note: q('.py-n', r).value.trim() })).filter(x => x.amt > 0);
     const fund = qa('tr.iv').map(r => { const amt = r2x(num(q('.iv-m', r))), raw = q('.iv-s', r).value; return { inv: q('.iv-p', r).value, amt, pct: raw === '' ? (C ? r2x(amt / C * 100) : 0) : +raw, auto: raw === '', mode: q('.iv-h', r).value, acct: q('.iv-a', r).value }; }).filter(x => x.amt > 0);
@@ -87,12 +87,12 @@ function buyForm() {
     const useLot = !single || v.fund.length > 0, lot = useLot ? { id: uid(), no: GemAcct.nextNo(D, single ? 'SGL' : 'LOT'), kind: single ? 'single' : 'lot', date, party, note: single ? '' : q('#bn').value.trim(), lines: [], cost: C, fund: [] } : null;
     const P = [];
     lines.forEach(l => {
-      const s = { id: uid(), code: nextCode(), status: 'In stock', supplier: party, date, type: l.type, shape: l.shape, carats: l.carats, cost: l.amt, price: single ? num(q('#bsp')) : r2x((l.sp || 0) * l.carats), color: single ? q('#bcol').value : '', origin: single ? q('#bor').value : '', treatment: single ? q('#btr').value : TREAT[0], cert: single ? q('#bce').value : '' };
+      const s = { id: uid(), code: nextCode(), status: 'In stock', supplier: party, date, type: l.type, shape: l.shape, carats: l.carats, ...(l.pcs ? { pcs: l.pcs } : {}), cost: l.amt, price: single ? num(q('#bsp')) : r2x((l.sp || 0) * l.carats), color: single ? q('#bcol').value : '', origin: single ? q('#bor').value : '', treatment: single ? q('#btr').value : TREAT[0], cert: single ? q('#bce').value : '' };
       /* extra details set up in Gem Categories & Details */
       if (single) qa('[data-xf]').forEach(el => { if (el.value !== '') s[el.dataset.xf] = el.type === 'number' ? +el.value : el.value; });
       if (lot) s.lotId = lot.id; D.stones.push(s);
       const p = { id: uid(), no: GemAcct.nextNo(D, 'PUR'), date, party, stone: s.id, cost: l.amt, paid: 0 }; if (lot) p.lotId = lot.id; D.purchases.push(p); P.push(p);
-      if (lot) lot.lines.push({ id: uid(), type: l.type, shape: l.shape, carats: l.carats, rate: l.rate, amt: l.amt, stone: s.id, purchase: p.id });
+      if (lot) lot.lines.push({ id: uid(), type: l.type, shape: l.shape, carats: l.carats, pcs: l.pcs || 0, rate: l.rate, amt: l.amt, stone: s.id, purchase: p.id });
     });
     const ref = lot ? lot.no : (S(P[0].stone).code), w = P.map(p => p.cost);
     /* investors who handed money to the company */

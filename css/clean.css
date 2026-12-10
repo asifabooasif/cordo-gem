@@ -186,3 +186,5 @@ body.shell2 .main .bar{flex-wrap:wrap}
 }
 body.shell2 .col{display:block!important;min-width:0;width:100%}
 body.shell2 #pg{min-width:0;width:auto}
+.sp-tab{width:100%;border-collapse:collapse}.sp-tab td,.sp-tab th{padding:5px 6px}.sp-tab input,.sp-tab select{width:100%;min-width:80px}.sp-tab input.r{text-align:right}
+.sp-chk{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;margin-left:auto}.sp-chk input{width:auto!important}

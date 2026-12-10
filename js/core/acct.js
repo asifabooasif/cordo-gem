@@ -398,6 +398,8 @@
     /* amounts not tied to an invoice or bill: opening balances, on-account receipts and payments, and journals on the party */
     const pid = {}; (D.parties || []).forEach(p => { pid[p.id] = p; const o = +p.ob || 0; if (o) add2(p.id, (p.obt || (p.type === 'Customer' ? 'Dr' : 'Cr')) === 'Dr' ? o : -o); });
     (D.cash || []).forEach(c => { if (pid[c.ref]) add2(c.ref, c.type === 'In' ? -c.amt : c.amt); });
+    /* cheques written or received on account (not against an invoice or bill) */
+    (D.chq || []).forEach(c => { if (!pid[c.party] || c.endorse || c.voidAll || c.status === 'Returned' || c.status === 'Cancelled' || !(+c.onacct > 0)) return; add2(c.party, c.type === 'Issued' ? +c.onacct : -c.onacct); });
     J.vouchers.forEach(v => { if (v.type !== 'Journal') return; v.lines.forEach(x => { if (x.l && x.l.slice(0, 2) === 'p:' && pid[x.l.slice(2)]) add2(x.l.slice(2), x.dr - x.cr); }); });
     const dItems = [], cItems = [];
     let ledDeb = 0, docDeb = 0, ledCr = 0, docCr = 0;

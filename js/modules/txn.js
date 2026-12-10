@@ -55,7 +55,8 @@ const Txn = (function () {
     const p = (D.purchases || []).find(x => x.id === pid); if (!p) return null;
     const z = S(p.stone) || null, zid = z && z.id, why = [];
     if (locked(p.date)) why.push('it is in a locked period (up to ' + D.lock + ')');
-    if (p.lotId) why.push('it belongs to an investor lot – remove it from that lot instead');
+    const lot = p.lotId ? (D.lots || []).find(l => l.id === p.lotId) : null;
+    if (lot && (lot.fund || []).length) why.push('investors are funding lot ' + (lot.no || '') + ' – remove their funding on the lot first');
     if (z) {
       if (z.status !== 'In stock') why.push('stone ' + z.code + ' is ' + (z.status || 'not in stock').toLowerCase() + ' – cancel the sale, memo or cutting first');
       if ((D.stones || []).some(s => s.from === zid || s.lot === zid)) why.push('stone ' + z.code + ' was cut or split into other stones');
@@ -67,7 +68,7 @@ const Txn = (function () {
     const cash = (D.cash || []).filter(c => c.ref === pid || (zid && c.ref === zid) || c.settles === pid), pexCash = (D.cash || []).filter(c => pexIds.has(c.ref));
     const chq = (D.chq || []).filter(c => (c.links || []).some(l => l.id === pid));
     const paid = r2(cash.filter(c => c.type === 'Out').reduce((a, c) => a + c.amt, 0) - cash.filter(c => c.type === 'In').reduce((a, c) => a + c.amt, 0));
-    return { p, z, why, pex, cash, pexCash, chq, paid };
+    return { p, z, why, pex, cash, pexCash, chq, paid, lot };
   }
   function purRemove(I, keepPay) {
     const { p, z, pex, cash, pexCash, chq } = I, pid = p.id, zid = z && z.id;
@@ -84,6 +85,8 @@ const Txn = (function () {
     D.cash = D.cash.filter(c => !pexCashIds.has(c.id));
     D.pexp = (D.pexp || []).filter(x => !pexIds.has(x.id));
     D.purchases = D.purchases.filter(x => x.id !== pid);
+    /* the purchase was a line of a lot: take the line out, and the lot itself when nothing is left */
+    if (p.lotId) { const lot = (D.lots || []).find(l => l.id === p.lotId); if (lot) { const ln = (lot.lines || []).find(x => x.purchase === pid); lot.lines = (lot.lines || []).filter(x => x.purchase !== pid); if (ln) lot.cost = Math.round(((+lot.cost || 0) - (+ln.amt || 0)) * 100) / 100; if (!lot.lines.length) D.lots = D.lots.filter(l => l.id !== lot.id); } }
     if (zid) {
       D.stones = D.stones.filter(s => s.id !== zid);
       (D.quotes || []).forEach(q => { if ((q.items || []).some(i => i.stone === zid)) q.items = q.items.filter(i => i.stone !== zid); });
@@ -95,7 +98,7 @@ const Txn = (function () {
     if (I.why.length) return alert('Purchase ' + (I.p.no || '') + ' cannot be deleted because ' + I.why.join('; ') + '.');
     const d = $('#dlg'), z = I.z;
     d.innerHTML = `<h3>Delete purchase ${e(I.p.no || '')}</h3><p class="m">${e(P(I.p.party))} · ${I.p.date} · ${z ? e(z.code + ' ' + (z.type || '') + ' ' + ct(z.carats) + ' ct') : ''} · cost ${rs(I.p.cost)}</p>
-      <div class="card" style="margin:10px 0"><b>This removes completely:</b><ul style="margin:6px 0 0 18px;line-height:1.8"><li>the purchase and the stone ${z ? e(z.code) : ''} from stock</li>${I.pex.length ? `<li>${I.pex.length} purchase cost(s) on the stone</li>` : ''}${I.cash.length ? `<li>${I.cash.length} payment line(s), ${rs(I.paid)} paid</li>` : ''}${I.chq.length ? `<li>${I.chq.length} cheque(s) written for it</li>` : ''}</ul></div>
+      <div class="card" style="margin:10px 0"><b>This removes completely:</b><ul style="margin:6px 0 0 18px;line-height:1.8"><li>the purchase and the stone ${z ? e(z.code) : ''} from stock</li>${I.lot ? `<li>${I.lot.lines.length > 1 ? 'its line in' : 'the whole'} lot ${e(I.lot.no || '')}</li>` : ''}${I.pex.length ? `<li>${I.pex.length} purchase cost(s) on the stone</li>` : ''}${I.cash.length ? `<li>${I.cash.length} payment line(s), ${rs(I.paid)} paid</li>` : ''}${I.chq.length ? `<li>${I.chq.length} cheque(s) written for it</li>` : ''}</ul></div>
       ${I.paid > 0.004 || I.chq.length ? `<label class="tx-opt"><input type="radio" name="txk" value="0" checked> Delete the payments too (the purchase never happened)</label><label class="tx-opt"><input type="radio" name="txk" value="1"> Keep the payments as an advance to ${e(P(I.p.party))}</label>` : ''}
       <label>Reason<input id="txr" value="Entered by mistake"></label><p class="m">You can put it back from the Recycle Bin.</p>
       <div class="dlgbar"><button onclick="dlg.close()">Keep it</button><button class="b1 danger" id="txgo">Delete purchase</button></div>`;
