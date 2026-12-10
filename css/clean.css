@@ -88,7 +88,7 @@ body.shell2 .main{max-width:1320px;margin:0 auto;padding:24px max(20px,calc((100
 @media (prefers-reduced-motion:reduce){.h-bars i{animation:none}}
 
 /* ================= Clean look ================= */
-html:root[data-skin=clean][data-look]{--bg:#f5f5f7;--s:#ffffff;--s2:#f2f2f5;--bd:rgba(0,0,0,.08);--t:#1d1d1f;--t3:#6e6e73;--ac:#0071e3;--acs:#e8f1fd;--acd:#0058b0;--a:#0071e3;--g:#1f9d55;--r:#e3342f;--sb:#fff;
+html:root[data-skin=clean][data-look]{--bg:#f5f5f7;--s:#ffffff;--s2:#f2f2f5;--bd:rgba(0,0,0,.08);--t:#1d1d1f;--t3:#6e6e73;--ac:#0071e3;--acs:#e8f1fd;--acd:#0058b0;--a:var(--ac);--g:#1f9d55;--r:#e3342f;--sb:#fff;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","DM Sans","Segoe UI",Roboto,Arial,sans-serif;--disp:-apple-system,BlinkMacSystemFont,"SF Pro Display","DM Sans","Segoe UI",sans-serif;color-scheme:light;background:#f5f5f7}
 html:root[data-skin=clean][data-look] body{background:#f5f5f7!important;background-image:none!important;color:#1d1d1f;font-family:var(--font);-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
 html:root[data-skin=clean][data-look] h1,html:root[data-skin=clean][data-look] h2,html:root[data-skin=clean][data-look] h3,html:root[data-skin=clean][data-look] .h-hi{font-family:var(--disp);color:#1d1d1f;background:none;-webkit-text-fill-color:currentColor}
@@ -99,7 +99,7 @@ html:root[data-skin=clean][data-look] .sh-sub{background:rgba(245,245,247,.86);-
 html:root[data-skin=clean][data-look] .sh-tabs{background:#ececf0}
 html:root[data-skin=clean][data-look] .sh-tabs button.on{background:#fff!important}
 html:root[data-skin=clean][data-look] .top .tsearch,html:root[data-skin=clean][data-look] .top .tadd,html:root[data-skin=clean][data-look] .bell,html:root[data-skin=clean][data-look] #live,html:root[data-skin=clean][data-look] .gsh,html:root[data-skin=clean][data-look] .tuser,html:root[data-skin=clean][data-look] .pinb{background:#f2f2f5!important;border:0!important;color:#1d1d1f!important;border-radius:12px!important;box-shadow:none!important}
-html:root[data-skin=clean][data-look] .tinst{background:#0071e3!important;color:#fff!important;border:0!important;border-radius:12px!important;box-shadow:none!important}
+html:root[data-skin=clean][data-look] .tinst{background:var(--ac)!important;color:#fff!important;border:0!important;border-radius:12px!important;box-shadow:none!important}
 html:root[data-skin=clean][data-look] .main{background:transparent}
 /* cards */
 html:root[data-skin=clean][data-look] .card,html:root[data-skin=clean][data-look] .h-card,html:root[data-skin=clean][data-look] .h-kpi,html:root[data-skin=clean][data-look] .kp .k,html:root[data-skin=clean][data-look] .k,html:root[data-skin=clean][data-look] .rc-card,html:root[data-skin=clean][data-look] .gl-card,html:root[data-skin=clean][data-look] .h-qa button,html:root[data-skin=clean][data-look] .gal .gc{background:#fff!important;border:0!important;border-radius:20px!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 24px rgba(0,0,0,.05)!important;color:#1d1d1f}
@@ -117,19 +117,19 @@ html:root[data-skin=clean][data-look] td{border-bottom:1px solid rgba(0,0,0,.05)
 html:root[data-skin=clean][data-look] tr:hover td{background:#f7f7fa!important}
 /* controls */
 html:root[data-skin=clean][data-look] input,html:root[data-skin=clean][data-look] select,html:root[data-skin=clean][data-look] textarea{background:#fff!important;color:#1d1d1f!important;border:1px solid #d2d2d7!important;border-radius:12px!important;transition:border-color .2s,box-shadow .2s}
-html:root[data-skin=clean][data-look] input:focus,html:root[data-skin=clean][data-look] select:focus,html:root[data-skin=clean][data-look] textarea:focus{outline:0;border-color:#0071e3!important;box-shadow:0 0 0 4px rgba(0,113,227,.16)!important}
-html:root[data-skin=clean][data-look] input[type=checkbox],html:root[data-skin=clean][data-look] input[type=radio]{accent-color:#0071e3}
+html:root[data-skin=clean][data-look] input:focus,html:root[data-skin=clean][data-look] select:focus,html:root[data-skin=clean][data-look] textarea:focus{outline:0;border-color:var(--ac)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 18%,transparent)!important}
+html:root[data-skin=clean][data-look] input[type=checkbox],html:root[data-skin=clean][data-look] input[type=radio]{accent-color:var(--ac)}
 html:root[data-skin=clean][data-look] button{border-radius:12px;transition:transform .15s,background .2s,box-shadow .2s}
 html:root[data-skin=clean][data-look] button:active{transform:scale(.97)}
 html:root[data-skin=clean][data-look] main button:not(.b1):not(.danger),html:root[data-skin=clean][data-look] .main button:not(.b1):not(.danger):not(.rc-card),html:root[data-skin=clean][data-look] dialog button:not(.b1):not(.danger){background:#f2f2f5;border:1px solid transparent;color:#1d1d1f}
 html:root[data-skin=clean][data-look] .main button:not(.b1):not(.danger):not(.rc-card):hover,html:root[data-skin=clean][data-look] dialog button:not(.b1):not(.danger):hover{background:#e8e8ed}
-html:root[data-skin=clean][data-look] .b1,html:root[data-skin=clean][data-look] button.b1{background:#0071e3!important;color:#fff!important;border:0!important;border-radius:980px!important;padding-left:18px;padding-right:18px;font-weight:600;box-shadow:none!important}
-html:root[data-skin=clean][data-look] .b1:hover{background:#0077ed!important}
+html:root[data-skin=clean][data-look] .b1,html:root[data-skin=clean][data-look] button.b1{background:var(--ac)!important;color:#fff!important;border:0!important;border-radius:980px!important;padding-left:18px;padding-right:18px;font-weight:600;box-shadow:none!important}
+html:root[data-skin=clean][data-look] .b1:hover{filter:brightness(1.08)}
 html:root[data-skin=clean][data-look] .danger,html:root[data-skin=clean][data-look] button.danger{background:#ff3b30!important;color:#fff!important;border:0!important;border-radius:980px!important}
 html:root[data-skin=clean][data-look] .seg{background:#ececf0;border:0;border-radius:12px;padding:3px}
 html:root[data-skin=clean][data-look] .seg button{background:transparent!important;border:0!important}
 html:root[data-skin=clean][data-look] .seg button.on{background:#fff!important;color:#1d1d1f!important;box-shadow:0 1px 3px rgba(0,0,0,.12)!important}
-html:root[data-skin=clean][data-look] .tag{background:#e8f1fd;color:#0058b0;border:0}
+html:root[data-skin=clean][data-look] .tag{background:color-mix(in srgb,var(--ac) 12%,#fff);color:var(--ac);border:0}
 /* dialogs: sheets that rise softly */
 html:root[data-skin=clean][data-look] dialog{background:#fff!important;color:#1d1d1f!important;border:0!important;border-radius:22px!important;box-shadow:0 30px 90px rgba(0,0,0,.25)!important}
 html:root[data-skin=clean][data-look] dialog[open]{animation:clPop .34s cubic-bezier(.2,.9,.25,1.08)}
@@ -143,10 +143,10 @@ html:root[data-skin=clean][data-look] #pg.pg-in>*:nth-child(2){animation-delay:.
 /* phone bottom bar */
 html:root[data-skin=clean][data-look] .bn{background:rgba(255,255,255,.86)!important;-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid rgba(0,0,0,.08)!important;box-shadow:none!important}
 html:root[data-skin=clean][data-look] .bn button{color:#8e8e93!important;background:transparent!important;border:0!important}
-html:root[data-skin=clean][data-look] .bn button.on{color:#0071e3!important}
+html:root[data-skin=clean][data-look] .bn button.on{color:var(--ac)!important}
 /* reports, transactions and the rest */
 html:root[data-skin=clean][data-look] .rc-bar,html:root[data-skin=clean][data-look] .hb2 i{background:#f0f0f3}
-html:root[data-skin=clean][data-look] .rc-bar i,html:root[data-skin=clean][data-look] .rc-cols i{background:#0071e3}
+html:root[data-skin=clean][data-look] .rc-bar i,html:root[data-skin=clean][data-look] .rc-cols i{background:var(--ac)}
 html:root[data-skin=clean][data-look] .rc-cols i.p{background:#34c759}
 html:root[data-skin=clean][data-look] .rc-tot td{background:#f7f7fa!important}
 html:root[data-skin=clean][data-look] .tx-row:hover{background:#f7f7fa}
@@ -157,12 +157,12 @@ html:root[data-skin=clean][data-look] .dd,html:root[data-skin=clean][data-look] 
 html:root[data-skin=clean][data-look] .brain-card{background:rgba(255,255,255,.96);color:#1d1d1f;border:0;box-shadow:0 20px 60px rgba(0,0,0,.18)}
 html:root[data-skin=clean][data-look] .brain-tx b,html:root[data-skin=clean][data-look] .brain-tx p b{color:#1d1d1f}
 html:root[data-skin=clean][data-look] .brain-tx p{color:#515154}
-html:root[data-skin=clean][data-look] .brain-ic{background:#0071e3}
+html:root[data-skin=clean][data-look] .brain-ic{background:var(--ac)}
 html:root[data-skin=clean][data-look] .brain-btns button{background:#f2f2f5;color:#1d1d1f;border:0}
-html:root[data-skin=clean][data-look] .brain-btns button.b1{background:#0071e3;color:#fff}
+html:root[data-skin=clean][data-look] .brain-btns button.b1{background:var(--ac);color:#fff}
 html:root[data-skin=clean][data-look] #gate{background:radial-gradient(120% 80% at 50% 0%,#ffffff,#eef1f7)!important}
 html:root[data-skin=clean][data-look] #gate .gcard,html:root[data-skin=clean][data-look] .gcard{background:#fff!important;border:0!important;border-radius:28px!important;box-shadow:0 30px 90px rgba(0,0,0,.12)!important;color:#1d1d1f;animation:clPop .6s cubic-bezier(.2,.9,.25,1.08)}
-html:root[data-skin=clean][data-look] ::selection{background:rgba(0,113,227,.22)}
+html:root[data-skin=clean][data-look] ::selection{background:color-mix(in srgb,var(--ac) 22%,transparent)}
 
 html:root[data-skin=clean][data-look] body::before,html:root[data-skin=clean][data-look] body::after{display:none!important}
 html:root[data-skin=clean][data-look] .app,html:root[data-skin=clean][data-look] .col{background:transparent!important}
@@ -170,7 +170,7 @@ html:root[data-skin=clean][data-look] .sh-tabs button{color:#1d1d1f}
 html:root[data-skin=clean][data-look] table,html:root[data-skin=clean][data-look] td{color:#1d1d1f}
 html:root[data-skin=clean][data-look] option{background:#fff;color:#1d1d1f}
 html:root[data-skin=clean][data-look] .sh-brand,html:root[data-skin=clean][data-look] .sh-subin a{color:#1d1d1f}
-html:root[data-skin=clean][data-look] .sh-subin a.on{color:#0071e3;background:#e8f1fd}
+html:root[data-skin=clean][data-look] .sh-subin a.on{color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,#fff)}
 html:root[data-skin=clean][data-look] .sh-gear{color:#1d1d1f}
 .sh-tabs button{font-size:14.5px}
 /* nothing may push the page sideways on phones: wide tables scroll inside their card */
