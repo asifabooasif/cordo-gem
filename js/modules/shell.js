@@ -57,10 +57,8 @@ const Shell = (function () {
       const on = sub.querySelector('a.on'); if (on && on.scrollIntoView) { const r = on.getBoundingClientRect(), pr = sub.getBoundingClientRect(); if (r.left < pr.left || r.right > pr.right) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
     }
   }
-  function looks() {
-    const cur = document.documentElement.getAttribute('data-skin') === 'clean' ? 'clean' : document.documentElement.getAttribute('data-look');
-    return `<span class="sh-div"></span><span class="sh-looks">Look: <button class="${cur === 'clean' ? 'on' : ''}" onclick="setLookTo('clean')">Clean</button><button class="${cur === 'cordo' ? 'on' : ''}" onclick="setLookTo('cordo')">Dark</button></span>`;
-  }
+  function looks() { return `<span class="sh-div"></span><button class="sm b1" onclick="Theme.open()">Appearance…</button>`; }
+
 
   /* ---------- the new Home screen ---------- */
   const r2 = n => Math.round((+n || 0) * 100) / 100;
