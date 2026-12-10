@@ -34,7 +34,8 @@ const RC = (function () {
       cred: G('cred', -1), inv: G('invcap', -1), ptn: G('ptn', -1), dut: G('dut', -1), pdcl: G('pdcl', -1), exppay: r2(-(M.exppay || { bal: 0 }).bal), loan: r2(G('loan', -1) - G('od', -1)), M
     };
     o.ca = G('ca'); o.cl = G('cl', -1);
-    o.assets = r2(o.ca + o.fa + o.sus); o.liab = r2(o.cl + o.loan + o.od + o.inv);
+    /* investors and partners who put capital in are owners, not outsiders: their capital is part of the net worth */
+    o.assets = r2(o.ca + o.fa + o.sus); o.liab = r2(o.cl + o.loan + o.od);
     o.nw = r2(o.assets - o.liab);
     return o;
   }
@@ -100,12 +101,16 @@ const RC = (function () {
   function rNW() {
     const p = per(), Jx = Books.J(), o = pos(Jx, p.to);
     const have = [['Cash and bank balances', o.cash, "Books.open('a:'+(D.accts||['Cash'])[0])"], ['Gem stock (at cost)', o.stock], ['Customers owe you', o.recv], ['Cheques in hand (not yet banked)', o.pdc], ['Advances and deposits', o.adv], ['Fixed assets', o.fa], ['Suspense', o.sus]].filter(x => Math.abs(x[1]) >= .005);
-    const owe = [['Suppliers and creditors', o.cred], ['Investors (capital and profit)', o.inv], ['Partners', o.ptn], ['Cheques issued, not yet cleared', o.pdcl], ['Outstanding expenses', o.exppay], ['Taxes and duties', o.dut], ['Loans', o.loan], ['Bank overdraft', o.od]].filter(x => Math.abs(x[1]) >= .005);
+    const owe = [['Suppliers and creditors', o.cred], ['Partners', o.ptn], ['Cheques issued, not yet cleared', o.pdcl], ['Outstanding expenses', o.exppay], ['Taxes and duties', o.dut], ['Loans', o.loan], ['Bank overdraft', o.od]].filter(x => Math.abs(x[1]) >= .005);
     const mx = Math.max(1, ...have.map(x => Math.abs(x[1])), ...owe.map(x => Math.abs(x[1])));
     const list = a => a.map(x => `<tr><td>${x[0]}</td><td style="width:40%">${bar(x[1], mx)}</td><td class="r${x[1] < 0 ? ' bad' : ''}">${f(x[1])}</td></tr>`);
     const tr12 = nwTrend(Jx), m12 = Math.max(1, ...tr12.map(x => Math.abs(x.v)));
-    const h = kp([['What you own', f0(o.assets)], ['What you owe', f0(o.liab)], ['Net worth', f0(o.nw), o.nw < 0 ? 'bad' : 'ok']])
-      + `<div class="two">${card('What you own', T(['Item', '', '#Rs'], list(have), tot(['Total', '', o.assets])))}${card('What you owe', T(['Item', '', '#Rs'], list(owe), tot(['Total', '', o.liab])))}</div>`
+    /* who the net worth belongs to: each investor/partner's capital account, and what is left over */
+    const invs = (D.parties || []).filter(x => x.type === 'Investor').map(x => ({ n: x.name, v: r2(-(o.M['p:' + x.id] || { bal: 0 }).bal) })).filter(x => Math.abs(x.v) >= .005);
+    const invT = r2(invs.reduce((a, x) => a + x.v, 0)), rest = r2(o.nw - invT);
+    const owners = invs.length ? card('Who the net worth belongs to', T(['Owner', '', '#Rs', '#Share'], [...invs.map(x => `<tr><td>${e(x.n)} <small class="m">capital account</small></td><td style="width:35%">${bar(x.v, Math.max(1, o.nw, invT))}</td><td class="r">${f(x.v)}</td><td class="r m">${o.nw ? pct(x.v, o.nw) : '–'}</td></tr>`), `<tr><td>${rest < 0 ? '<b class="bad">Not yet explained</b><br><small class="m">The partners’ capital is ' + f0(-rest) + ' more than the business holds. Either some spending or a loss is not entered yet, or a capital amount needs correcting.</small>' : 'Owner’s own capital and profit not yet shared'}</td><td></td><td class="r ${rest < 0 ? 'bad' : ''}">${f(rest)}</td><td class="r m">${o.nw ? pct(rest, o.nw) : '–'}</td></tr>`], tot(['Net worth', '', o.nw, '']))) : '';
+    const h = kp([['What you own', f0(o.assets)], ['What you owe outsiders', f0(o.liab)], ['Net worth', f0(o.nw), o.nw < 0 ? 'bad' : 'ok'], ...(invs.length ? [['Partners’ capital', f0(invT)], [rest < 0 ? 'Not yet explained' : 'Not yet shared', f0(rest), rest < 0 ? 'bad' : '']] : [])]) + owners
+      + `<div class="two">${card('What you own', T(['Item', '', '#Rs'], list(have), tot(['Total', '', o.assets])))}${card('What you owe to outsiders', T(['Item', '', '#Rs'], list(owe), tot(['Total', '', o.liab])))}</div>`
       + card('Net worth, last 12 months', `<div class="rc-cols">${tr12.map(x => `<div title="${x.d}: ${f0(x.v)}"><i style="height:${(Math.abs(x.v) / m12 * 100).toFixed(1)}%;${x.v < 0 ? 'background:var(--r)' : ''}"></i><small>${x.d.slice(5, 7)}/${x.d.slice(2, 4)}</small></div>`).join('')}</div>`);
     const X = [['Net worth as at ' + p.to, 'Rs'], ['What you own'], ...have.map(x => [x[0], x[1]]), ['Total owned', o.assets], ['What you owe'], ...owe.map(x => [x[0], x[1]]), ['Total owed', o.liab], ['Net worth', o.nw], [], ['Month end', 'Net worth'], ...tr12.map(x => [x.d, x.v])];
     return { h, x: X, asat: true };
@@ -147,8 +152,8 @@ const RC = (function () {
     const M = o.M, inv = (D.parties || []).filter(x => x.type === 'Investor' || x.type === 'Partner').map(x => ({ p: x, v: r2(-(M['p:' + x.id] || { bal: 0 }).bal) })).filter(x => Math.abs(x.v) >= .005);
     const other = [['Cheques issued, not yet cleared', o.pdcl, 'cheques'], ['Outstanding expenses', o.exppay, ''], ['Taxes and duties', o.dut, ''], ['Loans', o.loan, ''], ['Bank overdraft', o.od, '']].filter(x => Math.abs(x[1]) >= .005);
     const ti = r2(inv.reduce((a, x) => a + x.v, 0)), to2 = r2(other.reduce((a, x) => a + x[1], 0));
-    const h = kp([['You owe suppliers', f0(s.total)], ['Over 90 days', f0(s.over), s.over > 0 ? 'bad' : ''], ['Investors and partners', f0(ti)], ['Total payable', f0(r2(s.total + ti + to2))]])
-      + s.h + (inv.length ? card('Investors and partners (capital and profit)', T(['Name', '#Rs'], inv.map(x => tr([`<a href="#" onclick="${openLed('p:' + x.p.id)};return false">${e(x.p.name)}</a> <small class="m">${x.p.type}</small>`, x.v])), tot(['Total', ti]))) : '')
+    const h = kp([['You owe suppliers', f0(s.total)], ['Over 90 days', f0(s.over), s.over > 0 ? 'bad' : ''], ['Total payable', f0(r2(s.total + to2))]])
+      + s.h + (inv.length ? card('Partners’ and investors’ capital (owners – not a debt to outsiders, not in the total)', T(['Name', '#Rs'], inv.map(x => tr([`<a href="#" onclick="${openLed('p:' + x.p.id)};return false">${e(x.p.name)}</a> <small class="m">${x.p.type}</small>`, x.v])), tot(['Total', ti]))) : '')
       + (other.length ? card('Other amounts you owe', T(['Item', '#Rs'], other.map(x => tr([x[2] ? `<a href="#${x[2]}">${x[0]}</a>` : x[0], x[1]])), tot(['Total', to2]))) : '');
     return { h, x: [...s.x, [], ['Investors and partners'], ...inv.map(x => [x.p.name, x.v]), [], ['Other'], ...other.map(x => [x[0], x[1]])], asat: true };
   }
