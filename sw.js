@@ -1,12 +1,13 @@
 /* Gem ERP service worker.
    Makes the app open offline. VERSION and ASSETS are rewritten by tools/stamp-sw.js,
    so every change to a file gives a new cache and users get the update banner. */
-const VERSION = 'gem-erp-d12226ae1f';
+const VERSION = 'gem-erp-4c33ac7584';
 /* ASSETS:BEGIN */
 const ASSETS = [
   './',
   'css/base.css',
   'css/books.css',
+  'css/cordo.css',
   'css/documents.css',
   'css/fonts.css',
   'css/mobile.css',
@@ -86,6 +87,7 @@ const ASSETS = [
   'js/modules/insights.js',
   'js/modules/insurance.js',
   'js/modules/jobs.js',
+  'js/modules/lists.js',
   'js/modules/live.js',
   'js/modules/lock.js',
   'js/modules/looks.js',
@@ -124,6 +126,7 @@ const ASSETS = [
   'js/modules/tabs.js',
   'js/modules/tasks.js',
   'js/modules/trends.js',
+  'js/modules/txn.js',
   'js/modules/vouchers.js',
   'manifest.webmanifest'
 ];

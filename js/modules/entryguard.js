@@ -120,6 +120,67 @@ const Brain = (function () {
   document.addEventListener('wheel', ev => { const t = ev.target; if (t && t.matches && t.matches('input[type=number]') && document.activeElement === t) t.blur(); }, { passive: true });
   try { new MutationObserver(m => { const d = document.getElementById('dlg'); if (d && d.open) arm(d); }).observe(document.getElementById('dlg') || document.body, { childList: true, subtree: true }); } catch (x) { }
 
-  return { date, formOK, saleOK };
+  /* ---------- after every entry: what happened, what to do next, and any new problem in the books ---------- */
+  const TIPS = () => { try { return localStorage.getItem('cordo_tips') !== 'off'; } catch (x) { return true; } };
+  let last = null, tm = 0, lastBad = null;
+  const ids = k => new Set((D[k] || []).map(x => x.id));
+  const take = () => ({ purchases: ids('purchases'), sales: ids('sales'), exp: ids('exp'), cash: ids('cash'), chq: ids('chq'), parties: ids('parties') });
+  function card(icon, title, text, btns, tone) {
+    if (!TIPS() && tone !== 'bad') return;
+    let box = document.getElementById('brainbox'); if (!box) { box = document.createElement('div'); box.id = 'brainbox'; document.body.appendChild(box); }
+    const c = document.createElement('div'); c.className = 'brain-card ' + (tone || '');
+    c.innerHTML = `<div class="brain-ic">${icon}</div><div class="brain-tx"><b>${title}</b><p>${text}</p><div class="brain-btns">${(btns || []).map((b, i) => `<button data-i="${i}" class="sm ${i ? '' : 'b1'}">${b[0]}</button>`).join('')}</div></div><button class="brain-x" title="Close">✕</button>`;
+    c.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { c.remove(); try { (btns[+el.dataset.i][1])(); } catch (x) { } });
+    c.querySelector('.brain-x').onclick = () => c.remove();
+    box.appendChild(c); while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(() => { c.classList.add('out'); setTimeout(() => c.remove(), 400); }, tone === 'bad' ? 16000 : 9000);
+  }
+  const owe = id => typeof PBal == 'object' ? PBal.owe(id) : 0;
+  const bal = a => { try { return typeof bals == 'function' ? (bals()[a] || 0) : null; } catch (x) { return null; } };
+  function explain(was) {
+    const now = take(), fresh = k => (D[k] || []).filter(x => !was[k].has(x.id));
+    const pu = fresh('purchases'), sa = fresh('sales'), ex = fresh('exp'), ch = fresh('chq'), ca = fresh('cash').filter(c => !c.ref || (D.parties || []).some(p => p.id === c.ref));
+    if (pu.length) {
+      const t = pu.reduce((a, p) => a + (+p.cost || 0), 0), due = pu.reduce((a, p) => a + (p.cost - (p.paid || 0)), 0), party = pu[0].party;
+      card('💎', pu.length > 1 ? pu.length + ' stones bought' : 'Purchase ' + e(pu[0].no || '') + ' saved', `Cost ${rs(t)} from ${e(P(party))}. ${due > 0.5 ? `<b>${rs(due)}</b> is still owed; ${e(P(party))} is now owed ${rs(owe(party))} in total.` : 'Paid in full.'} The stone${pu.length > 1 ? 's are' : ' is'} in stock.`, [...(due > 0.5 ? [['Pay now', () => pay('purchases', pu[0].id)]] : []), ['Open stock', () => location.hash = 'stock']]);
+    }
+    if (sa.length) {
+      const s = sa[0], t = saleTotal(s), due = t - (s.paid || 0), pr = t - (typeof saleCost == 'function' ? saleCost(s) : 0);
+      card('🧾', 'Invoice ' + e(s.no || '') + ' saved', `${rs(t)} to ${e(P(s.party))}, profit ${rs(pr)} (${t ? Math.round(pr / t * 100) : 0}%). ${due > 0.5 ? `<b>${rs(due)}</b> to collect; ${e(P(s.party))} now owes ${rs(owe(s.party))}.` : 'Paid in full.'}`, [['Share invoice', () => inv(s.id)], ...(due > 0.5 ? [['Receive payment', () => pay('sales', s.id)]] : [])], pr < 0 ? 'warn' : '');
+    }
+    if (ex.length) { const x = ex[0], b = bal(x.acct); card('💸', 'Expense saved', `${e(x.cat || '')} ${rs(x.amt)}${x.acct ? ' from ' + e(x.acct) : ''}.${b != null ? ' Balance left: <b>' + rs(b) + '</b>.' : ''}`, [['See expenses', () => RC.open('exp')]], b != null && b < 0 ? 'warn' : ''); }
+    if (ch.length) { const c = ch[0]; card('🏦', 'Cheque ' + e(c.no || '') + ' recorded', `${c.type || ''} ${rs(c.amt)}${c.chqDate || c.date ? ', dated ' + (c.chqDate || c.date) : ''}. ${c.type === 'Received' ? 'Deposit it on its date; you will be reminded.' : 'Keep enough in the bank for the date it is presented.'}`, [['Open cheques', () => location.hash = 'cheques']]); }
+    if (!pu.length && !sa.length && !ex.length && ca.length) { const c = ca[0], pid = (D.parties || []).some(p => p.id === c.ref) ? c.ref : ''; if (pid) card(c.type === 'In' ? '✅' : '📤', (c.type === 'In' ? 'Received ' : 'Paid ') + rs(ca.reduce((a, x) => a + x.amt, 0)), `${e(P(pid))} ${owe(pid) > 0.5 ? (P(pid) && (D.parties.find(p => p.id === pid) || {}).type === 'Customer' ? 'still owes ' : 'is still owed ') + rs(owe(pid)) : 'is settled'}.`, [['Open ledger', () => Books.open('p:' + pid)]]); }
+  }
+  function health() {
+    try {
+      const J = GemAcct.build(D), R = GemAcct.check(D, J).filter(x => x.st === 'bad');
+      const neg = (typeof AC == 'function' ? AC() : []).filter(a => { const b = bal(a); return b != null && b < -0.5; });
+      return { bad: R.map(x => x.name), neg };
+    } catch (x) { return null; }
+  }
+  /* notices only follow your own actions (not data arriving from another device or the demo loading) */
+  let acted = 0; ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => acted = Date.now(), true));
+  let lastD = null;
+  function after() {
+    /* a whole new data set (demo, restore, sign-in) is not an entry: just take a fresh starting point */
+    if (D !== lastD) { lastD = D; last = take(); lastBad = health(); return; }
+    const was = last; last = take(); if (was && Date.now() - acted < 8000) { try { explain(was); } catch (x) { console.warn('brain', x); } }
+    const h = health(); if (!h) return;
+    if (lastBad) {
+      const nb = h.bad.filter(n => !lastBad.bad.includes(n)), nn = h.neg.filter(a => !lastBad.neg.includes(a));
+      if (nb.length) card('⚠️', 'The books need attention', 'This entry made a check fail: ' + nb.map(e).join('; ') + '. Open Books check to see the exact entry.', [['Books check', () => RC.open('bchk')], ['Undo from Recycle Bin', () => location.hash = 'txns']], 'bad');
+      if (nn.length) card('⚠️', 'Balance below zero', nn.map(a => e(a) + ': ' + rs(bal(a))).join(', ') + '. Check the amount or the account it was paid from.', [['Cash book', () => location.hash = 'cash']], 'bad');
+    }
+    lastBad = h;
+  }
+  if (typeof save === 'function') {
+    const s0 = save;
+    save = function () { const r = s0.apply(this, arguments); clearTimeout(tm); tm = setTimeout(after, 450); return r; };
+    window.save = save;
+  }
+  setTimeout(() => { try { lastD = D; last = take(); lastBad = health(); } catch (x) { } }, 1500);
+
+  return { date, formOK, saleOK, tips(on) { try { localStorage.setItem('cordo_tips', on ? 'on' : 'off'); } catch (x) { } }, card };
 })();
 window.Brain = Brain;

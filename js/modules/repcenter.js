@@ -277,9 +277,41 @@ const RC = (function () {
   const can = r => !r.page || (typeof pages[r.page] == 'function' && (typeof pageOK != 'function' || pageOK(r.page)));
   let last = null;
 
+  /* ---------- colourful analytics charts for the Reports home ---------- */
+  const PAL = ['#8b5cf6', '#06b6d4', '#f472b6', '#34d399', '#fbbf24', '#60a5fa', '#fb7185', '#a3e635', '#c084fc', '#2dd4bf'];
+  let gid = 0;
+  function area(labels, series) {
+    const W = 640, H = 220, pl = 46, pr = 10, pt = 14, pb = 26, n = labels.length, all = series.flatMap(x => x.v), mx = Math.max(1, ...all), mn = Math.min(0, ...all);
+    const X = i => pl + (n > 1 ? i * (W - pl - pr) / (n - 1) : 0), Y = v => pt + (mx - v) / (mx - mn || 1) * (H - pt - pb);
+    const path = v => v.map((y, i) => { if (!i) return `M${X(0)},${Y(y)}`; const x0 = X(i - 1), x1 = X(i), c = (x1 - x0) / 2; return `C${x0 + c},${Y(v[i - 1])} ${x1 - c},${Y(y)} ${x1},${Y(y)}`; }).join('');
+    const ticks = [0, .25, .5, .75, 1].map(t => mn + (mx - mn) * t);
+    const fmt = v => Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : Math.abs(v) >= 1e3 ? Math.round(v / 1e3) + 'k' : Math.round(v);
+    return `<svg viewBox="0 0 ${W} ${H}" role="img">${ticks.map(t => `<line x1="${pl}" x2="${W - pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="currentColor" stroke-opacity=".08"/><text x="${pl - 6}" y="${Y(t) + 4}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".5">${fmt(t)}</text>`).join('')}
+      ${series.map((x, k) => { const id = 'ag' + (++gid); return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${x.c}" stop-opacity=".45"/><stop offset="1" stop-color="${x.c}" stop-opacity="0"/></linearGradient></defs><path d="${path(x.v)}L${X(n - 1)},${Y(Math.max(mn, 0))}L${X(0)},${Y(Math.max(mn, 0))}Z" fill="url(#${id})"/><path d="${path(x.v)}" fill="none" stroke="${x.c}" stroke-width="2.6" stroke-linecap="round"/>${x.v.map((y, i) => `<circle cx="${X(i)}" cy="${Y(y)}" r="${i === n - 1 ? 4 : 0}" fill="${x.c}"><title>${labels[i]}: ${f0(y)}</title></circle>`).join('')}`; }).join('')}
+      ${labels.map((l, i) => i % Math.ceil(n / 6) === 0 || i === n - 1 ? `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity=".55">${l}</text>` : '').join('')}</svg>`;
+  }
+  function donut(items, center) {
+    const L = items.filter(x => x.v > 0), T = L.reduce((a, x) => a + x.v, 0), R = 70, C = 2 * Math.PI * R; let off = 0;
+    return `<svg viewBox="0 0 200 200" role="img"><circle cx="100" cy="100" r="${R}" fill="none" stroke="currentColor" stroke-opacity=".08" stroke-width="22"/>${T ? L.map((x, i) => { const len = x.v / T * C, s = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="${PAL[i % PAL.length]}" stroke-width="22" stroke-dasharray="${Math.max(0, len - 2)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"><title>${e(x.n)}: ${f0(x.v)} (${(x.v / T * 100).toFixed(0)}%)</title></circle>`; off += len; return s; }).join('') : ''}<text x="100" y="96" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".6">${center[0]}</text><text x="100" y="116" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">${center[1]}</text></svg>
+      <div class="an-leg">${L.slice(0, 8).map((x, i) => `<span><i style="background:${PAL[i % PAL.length]}"></i>${e(x.n)} ${T ? Math.round(x.v / T * 100) + '%' : ''}</span>`).join('')}</div>`;
+  }
+  const short = n => Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : Math.abs(n) >= 1e3 ? (n / 1e3).toFixed(0) + 'k' : String(Math.round(n));
+  function analytics() {
+    try {
+      const Jx = Books.J(), t = today(), M = []; let y = +t.slice(0, 4), m = +t.slice(5, 7);
+      for (let i = 0; i < 12; i++) { const fr = y + '-' + pad(m) + '-01', to = y + '-' + pad(m) + '-' + pad(new Date(y, m, 0).getDate()), a = pl(Jx, fr, to); M.unshift({ k: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1], s: a.tSal, np: a.np }); m--; if (!m) { m = 12; y--; } }
+      const o = pos(Jx, t), G = {};
+      (D.stones || []).filter(z => ['In stock', 'Memo', 'Cutting'].includes(z.status)).forEach(z => G[z.type || 'Other'] = (G[z.type || 'Other'] || 0) + (+z.cost || 0));
+      const st = Object.keys(G).map(k => ({ n: k, v: G[k] })).sort((a, b) => b.v - a.v);
+      const mix = [{ n: 'Stock', v: o.stock }, { n: 'Cash & bank', v: Math.max(0, o.cash) }, { n: 'Customers owe', v: Math.max(0, o.recv) }, { n: 'Cheques in hand', v: o.pdc }, { n: 'Advances', v: o.adv }, { n: 'Fixed assets', v: o.fa }];
+      return `<div class="an-grid"><div class="card an-card an-wide"><h3>Sales and net profit, last 12 months</h3>${area(M.map(x => x.k), [{ c: '#8b5cf6', v: M.map(x => x.s) }, { c: '#34d399', v: M.map(x => x.np) }])}<div class="an-leg"><span><i style="background:#8b5cf6"></i>Sales</span><span><i style="background:#34d399"></i>Net profit</span></div></div>
+        <div class="card an-card"><h3>What you own</h3>${donut(mix, ['Total', short(o.assets)])}</div>
+        <div class="card an-card"><h3>Stock by gem type</h3>${donut(st, ['At cost', short(st.reduce((a, x) => a + x.v, 0))])}</div></div>`;
+    } catch (x) { console.warn('analytics', x); return ''; }
+  }
   function home() {
     let k = []; try { const Jx = Books.J(), o = pos(Jx, today()), p = per(), a = pl(Jx, p.from, p.to); k = [['Net worth', f0(o.nw), o.nw < 0 ? 'bad' : 'ok', "RC.open('nw')"], ['Profit (' + (Books.rangeText()) + ')', f0(a.np), a.np < 0 ? 'bad' : 'ok', "RC.open('pl')"], ['Customers owe you', f0(o.recv), '', "RC.open('recv')"], ['You owe suppliers', f0(o.cred), '', "RC.open('pay')"], ['Cash and bank', f0(o.cash), o.cash < 0 ? 'bad' : '', "RC.open('cf')"], ['Stock at cost', f0(o.stock), '', "RC.open('stk')"]]; } catch (x) { }
-    return `<h1>Reports</h1><div class="bar noprint">${Books.perBar()}<input id="rcq" class="rc-q" placeholder="Find a report…" autocomplete="off" oninput="RC.filter(this.value)"></div>${kp(k)}
+    return `<h1>Reports</h1><div class="bar noprint">${Books.perBar()}<input id="rcq" class="rc-q" placeholder="Find a report…" autocomplete="off" oninput="RC.filter(this.value)"></div>${kp(k)}${analytics()}
       ${CATS.map(c => { const L = R.filter(r => r.c === c[0] && can(r)); return L.length ? `<section class="rc-cat" data-c="${c[0]}"><h3>${typeof ic == 'function' ? ic(c[2], 18) : ''} ${c[1]}</h3><div class="rc-cards">${L.map(r => `<button class="rc-card" data-s="${e((r.t + ' ' + r.d + ' ' + c[1]).toLowerCase())}" onclick="RC.open('${r.id}')"><b>${r.t}</b><small>${r.d}</small></button>`).join('')}</div></section>` : ''; }).join('')}
       <p class="m rc-none" style="display:none">No report matches. Try another word.</p>`;
   }

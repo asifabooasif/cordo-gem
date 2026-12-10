@@ -25,7 +25,7 @@ function buyForm() {
   <h4 style="margin:12px 0 4px" id="bh">Categories in this lot</h4>
   <div style="overflow:auto"><table id="bt"><tr><th>Category (gem type)</th><th>Shape</th><th class="r">Carats</th><th class="r">Rate per ct (Rs)</th><th class="r">Amount (Rs)</th><th class="r">Sell price / ct</th><th></th></tr></table></div>
   <div class="bar"><button class="sm" id="badd">+ Add category</button><span id="btot" class="m" style="margin-left:auto"></span></div>
-  <div class="g" id="bsingle" style="display:none"><label>Colour<input id="bcol"></label><label>Origin<input id="bor"></label><label>Treatment<select id="btr">${opts(TREAT)}</select></label><label>Certificate no.<input id="bce"></label><label>Selling price total (Rs)<input id="bsp" type="number" step="any"></label></div>
+  <div class="g" id="bsingle" style="display:none">${SF.filter(f => f.custom && f.buy).map(f => `<label>${e(f.l)}${f.o ? `<select data-xf="${f.k}" class="nopick">${f.o.map(o => `<option>${e(o)}</option>`).join('')}</select>` : `<input data-xf="${f.k}" type="${f.t || 'text'}">`}</label>`).join('')}<label>Colour<input id="bcol"></label><label>Origin<input id="bor"></label><label>Treatment<select id="btr">${opts(TREAT)}</select></label><label>Certificate no.<input id="bce"></label><label>Selling price total (Rs)<input id="bsp" type="number" step="any"></label></div>
   <h4 style="margin:14px 0 4px">Paid from (company accounts)</h4>
   <div style="overflow:auto"><table id="bp"><tr><th>Account</th><th class="r">Amount paid to supplier (Rs)</th><th>Note / reference</th><th></th></tr></table></div>
   <div class="bar"><button class="sm" id="bpadd">+ Another account</button><span class="m">Leave empty if nothing was paid now: the supplier is owed the balance.</span></div>
@@ -88,6 +88,8 @@ function buyForm() {
     const P = [];
     lines.forEach(l => {
       const s = { id: uid(), code: nextCode(), status: 'In stock', supplier: party, date, type: l.type, shape: l.shape, carats: l.carats, cost: l.amt, price: single ? num(q('#bsp')) : r2x((l.sp || 0) * l.carats), color: single ? q('#bcol').value : '', origin: single ? q('#bor').value : '', treatment: single ? q('#btr').value : TREAT[0], cert: single ? q('#bce').value : '' };
+      /* extra details set up in Gem Categories & Details */
+      if (single) qa('[data-xf]').forEach(el => { if (el.value !== '') s[el.dataset.xf] = el.type === 'number' ? +el.value : el.value; });
       if (lot) s.lotId = lot.id; D.stones.push(s);
       const p = { id: uid(), no: GemAcct.nextNo(D, 'PUR'), date, party, stone: s.id, cost: l.amt, paid: 0 }; if (lot) p.lotId = lot.id; D.purchases.push(p); P.push(p);
       if (lot) lot.lines.push({ id: uid(), type: l.type, shape: l.shape, carats: l.carats, rate: l.rate, amt: l.amt, stone: s.id, purchase: p.id });
